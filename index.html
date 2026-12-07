@@ -81,6 +81,9 @@ section.card.collapsed > :not(h2){display:none}
 #sec-summary.collapsed > .card{display:none}
 .coll-panel .panel-head{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:14px}
 .coll-panel.collapsed > .panel-body{display:none}
+.sub-sum{display:none;font-size:12.5px;font-weight:400;color:var(--sub)}
+.sub-group.collapsed .sub-sum{display:inline}
+.sub-group.collapsed > :not(:first-child){display:none}
 footer{color:var(--sub);font-size:12.5px;text-align:center;margin-top:20px}
 footer a{color:var(--accent-deep)}
 @media print{
@@ -92,6 +95,7 @@ footer a{color:var(--accent-deep)}
   #sec-summary.collapsed .hero > :not(h2){display:block}
   #sec-summary.collapsed > .card{display:block}
   .coll-panel.collapsed > .panel-body{display:block}
+  .sub-group.collapsed > :not(:first-child){display:block}
 }
 </style>
 </head>
@@ -110,7 +114,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 0. Company basics ============ -->
 <section class="card" id="sec-basics">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-basics" aria-expanded="true" aria-controls="sec-basics" title="طي/فتح القسم"><span class="chev">▾</span></button>1 — بيانات الشركة والسنة المالية <span class="sec-sum" id="sum-basics"></span></h2>
+  <h2>1 — بيانات الشركة والسنة المالية <span class="sec-sum" id="sum-basics"></span></h2>
   <p class="hint">Company &amp; fiscal year — الملكية تُقاس في نهاية السنة المالية (م13/4 من لائحة الزكاة).</p>
   <div class="grid">
     <div>
@@ -160,7 +164,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 0b. Input mode ============ -->
 <section class="card noprint" id="sec-import">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-import" aria-expanded="true" aria-controls="sec-import" title="طي/فتح القسم"><span class="chev">▾</span></button>2 — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span> <span class="sec-sum" id="sum-import"></span></h2>
+  <h2>2 — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span> <span class="sec-sum" id="sum-import"></span></h2>
   <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو PDF أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات م63) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
   <div class="optcards">
     <label class="optcard"><input type="radio" name="inputMode" value="manual" checked> إدخال يدوي <span class="en">Manual entry</span></label>
@@ -202,7 +206,8 @@ footer a{color:var(--accent-deep)}
   <h2><button type="button" class="sec-toggle" data-collapse="sec-zakat" aria-expanded="true" aria-controls="sec-zakat" title="طي/فتح القسم"><span class="chev">▾</span></button>3 — محرك الزكاة <span class="en">Zakat engine — Arts. 21–28</span> <span class="sec-sum" id="sum-zakat"></span></h2>
   <p class="hint">جميع البنود بقيم نهاية السنة المالية (م17). المبالغ بالريال السعودي.</p>
 
-  <h3>حقوق الملكية وما في حكمها <span class="en">Equity &amp; equivalents — Art. 23(1)</span></h3>
+  <div class="sub-group" id="sub-z-eq">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-eq" aria-expanded="true" aria-controls="sub-z-eq" title="طي/فتح المجموعة"><span class="chev">▾</span></button>حقوق الملكية وما في حكمها <span class="en">Equity &amp; equivalents — Art. 23(1)</span> <span class="sub-sum" id="sum-sub-z-eq"></span></h3>
   <div class="grid">
     <div><label for="z_capital">رأس المال <span class="en">Share capital</span></label><input type="number" id="z_capital" value="0" min="0"></div>
     <div><label for="z_reserves">الاحتياطيات <span class="en">Reserves</span></label><input type="number" id="z_reserves" value="0" min="0"></div>
@@ -213,8 +218,10 @@ footer a{color:var(--accent-deep)}
     <div><label for="z_genprov">المخصصات العامة (تُعامل كحقوق ملكية — م24) <span class="en">General provisions</span></label><input type="number" id="z_genprov" value="0" min="0"></div>
     <div><label for="z_partnerloans">قروض الشركاء الدائنة (م30 — تُضاف حسب الضوابط) <span class="en">Partners' credit loans</span></label><input type="number" id="z_partnerloans" value="0" min="0"></div>
   </div>
+  </div>
 
-  <h3>الالتزامات غير المتداولة — م29(1) <span class="en">Non-current liabilities (6 types)</span></h3>
+  <div class="sub-group" id="sub-z-ncl">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-ncl" aria-expanded="true" aria-controls="sub-z-ncl" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الالتزامات غير المتداولة — م29(1) <span class="en">Non-current liabilities (6 types)</span> <span class="sub-sum" id="sum-sub-z-ncl"></span></h3>
   <div class="grid">
     <div><label for="z_ncl_debts">ديون غير متداولة <span class="en">Non-current debts</span></label><input type="number" id="z_ncl_debts" value="0" min="0"></div>
     <div><label for="z_ncl_eosb">مخصص نهاية الخدمة والإجازات <span class="en">EOSB &amp; leave provisions</span></label><input type="number" id="z_ncl_eosb" value="0" min="0"></div>
@@ -223,8 +230,10 @@ footer a{color:var(--accent-deep)}
     <div><label for="z_ncl_lease">التزامات عقود إيجار <span class="en">Lease liabilities</span></label><input type="number" id="z_ncl_lease" value="0" min="0"></div>
     <div><label for="z_ncl_deriv">مشتقات سالبة <span class="en">Negative derivatives</span></label><input type="number" id="z_ncl_deriv" value="0" min="0"></div>
   </div>
+  </div>
 
-  <h3>الالتزامات المتداولة والأصول <span class="en">Current liabilities &amp; assets — Arts. 25, 29(2)</span></h3>
+  <div class="sub-group" id="sub-z-cur">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-cur" aria-expanded="true" aria-controls="sub-z-cur" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الالتزامات المتداولة والأصول <span class="en">Current liabilities &amp; assets — Arts. 25, 29(2)</span> <span class="sub-sum" id="sum-sub-z-cur"></span></h3>
   <div class="grid">
     <div><label for="z_cl">إجمالي الالتزامات المتداولة <span class="en">Total current liabilities</span></label><input type="number" id="z_cl" value="0" min="0"></div>
     <div><label for="z_ca">إجمالي الأصول المتداولة <span class="en">Total current assets</span></label><input type="number" id="z_ca" value="0" min="0"></div>
@@ -233,8 +242,10 @@ footer a{color:var(--accent-deep)}
       <div class="muted">اتركه صفرًا ليُحسب تلقائيًا = متداولة + غير متداولة.</div></div>
   </div>
   <p class="hint">الالتزامات المتداولة تُضاف في ثلاث حالات فقط (م29/2): عند خصم أصل متداول (م25/3)، أو تجاوزها الأصول المتداولة، أو ثبوت معادلتها لغير المتداولة. وسقف إجمالي الالتزامات المضافة = إجمالي الخصومات.</p>
+  </div>
 
-  <h3>الأصول المخصومة — م26 <span class="en">Deducted assets (10 items)</span></h3>
+  <div class="sub-group" id="sub-z-ded">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-ded" aria-expanded="true" aria-controls="sub-z-ded" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الأصول المخصومة — م26 <span class="en">Deducted assets (10 items)</span> <span class="sub-sum" id="sum-sub-z-ded"></span></h3>
   <p class="hint">يُخصم الاستثمار فقط إذا كان غير تجاري (م42). مخزون البيع والنقدية والذمم والقروض المدينة لا تُخصم (عدا قروض الشركاء بشروط م31/33).</p>
   <div class="grid">
     <div><label for="d_fixed">صافي الأصول الثابتة للاستخدام لا للبيع (م48–49، 51) <span class="en">Net fixed assets for use</span></label><input type="number" id="d_fixed" value="0" min="0"></div>
@@ -248,8 +259,10 @@ footer a{color:var(--accent-deep)}
     <div><label for="d_statdep">ودائع نظامية بلا عائد (م56) <span class="en">Statutory deposits, no return</span></label><input type="number" id="d_statdep" value="0" min="0"></div>
     <div><label for="d_dta">أصول ضريبية مؤجلة <span class="en">Deferred tax assets</span></label><input type="number" id="d_dta" value="0" min="0"></div>
   </div>
+  </div>
 
-  <h3>الربح الدفتري والمعدل <span class="en">Book vs adjusted profit — Arts. 62–63</span></h3>
+  <div class="sub-group" id="sub-z-profit">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-profit" aria-expanded="true" aria-controls="sub-z-profit" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الربح الدفتري والمعدل <span class="en">Book vs adjusted profit — Arts. 62–63</span> <span class="sub-sum" id="sum-sub-z-profit"></span></h3>
   <div class="grid">
     <div><label for="z_bookProfit">صافي الربح الدفتري (بعد الزكاة والضريبة) <span class="en">Book net profit (after zakat &amp; tax)</span></label><input type="number" id="z_bookProfit" value="0"></div>
     <div><label for="z_nonAccepted">مصروفات غير مقبولة (فشلت شروط م62/63) <span class="en">Non-accepted expenses</span></label><input type="number" id="z_nonAccepted" value="0" min="0">
@@ -271,7 +284,12 @@ footer a{color:var(--accent-deep)}
       <li><b>الزكاة أو ضريبة الدخل المسددة</b> — تُقبل فقط إذا سُددت فعلًا خلال السنة وبمستندات مثبِتة. <b>وهذا عكس قاعدة ضريبة الدخل</b> (الزكاة/الضريبة غير قابلة للخصم للضريبة) — لذلك لا تُضاف الزكاة/الضريبة المسددة إلى «غير المقبولة» هنا.</li>
     </ol>
   </details>
+  </div>
+
+  <div class="sub-group" id="sub-z-steps">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-steps" aria-expanded="true" aria-controls="sub-z-steps" title="طي/فتح المجموعة"><span class="chev">▾</span></button>خطوات حساب الزكاة — م21–28 <span class="sub-sum" id="sum-sub-z-steps"></span></h3>
   <div id="zakatSteps"></div>
+  </div>
 </section>
 
 <!-- ============ 2. CIT engine ============ -->
@@ -279,7 +297,8 @@ footer a{color:var(--accent-deep)}
   <h2><button type="button" class="sec-toggle" data-collapse="sec-cit" aria-expanded="true" aria-controls="sec-cit" title="طي/فتح القسم"><span class="chev">▾</span></button>4 — محرك ضريبة الدخل <span class="en">Income tax engine — 20%, Arts. 6–21</span> <span class="sec-sum" id="sum-cit"></span></h2>
   <p class="hint">نقطة البداية صافي الربح الدفتري نفسه أعلاه، ثم التعديلات. الزكاة المدفوعة <b>غير قابلة للخصم</b> لضريبة الدخل — وإذا ظهر سطر زكاة في التسوية يُوسم «يُضاف / غير قابل للخصم».</p>
 
-  <h3>إضافات غير قابلة للخصم <span class="en">Non-deductible add-backs — Arts. 10, 13</span></h3>
+  <div class="sub-group" id="sub-c-add">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-add" aria-expanded="true" aria-controls="sub-c-add" title="طي/فتح المجموعة"><span class="chev">▾</span></button>إضافات غير قابلة للخصم <span class="en">Non-deductible add-backs — Arts. 10, 13</span> <span class="sub-sum" id="sum-sub-c-add"></span></h3>
   <div class="grid">
     <div><label for="c_entertain">مصروفات الترفيه <span class="en">Entertainment</span></label><input type="number" id="c_entertain" value="0" min="0"></div>
     <div><label for="c_partner">رواتب/مكافآت الشريك أو أقاربه <span class="en">Partner / relative salaries</span></label><input type="number" id="c_partner" value="0" min="0"></div>
@@ -288,8 +307,10 @@ footer a{color:var(--accent-deep)}
     <div><label for="c_taxpaid">ضريبة دخل / زكاة مدفوعة — تُضاف (غير قابلة للخصم) <span class="en">Income tax / zakat paid — add back</span></label><input type="number" id="c_taxpaid" value="0" min="0"></div>
     <div><label for="c_other">أخرى غير قابلة للخصم (رشاوى، مصروفات شخصية، عمولة تأمين فوق 3%...) <span class="en">Other non-deductible</span></label><input type="number" id="c_other" value="0" min="0"></div>
   </div>
+  </div>
 
-  <h3>الإهلاك الضريبي — م17 <span class="en">Tax depreciation — declining balance on pooled groups</span></h3>
+  <div class="sub-group" id="sub-c-dep">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-dep" aria-expanded="true" aria-controls="sub-c-dep" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الإهلاك الضريبي — م17 <span class="en">Tax depreciation — declining balance on pooled groups</span> <span class="sub-sum" id="sum-sub-c-dep"></span></h3>
   <p class="hint">رصيد متناقص على مجموعات لا أصلًا بأصل. 50% من تكلفة الاقتناء/الاستبعاد تدخل المجموعة في السنة الأولى و50% في التالية. الأرض لا تُهلك. إصلاحات حتى 4% من رصيد المجموعة (م18)؛ والزائد يُضاف للرصيد. رصيد مجموعة أقل من 1,000 ريال قد يُخصم كاملًا (مصدر ثانوي — لم يُتحقق من النص العربي).</p>
   <div class="grid">
     <div><label for="c_bookDep">الإهلاك الدفتري في القوائم المالية <span class="en">Book depreciation</span></label><input type="number" id="c_bookDep" value="0" min="0"></div>
@@ -309,8 +330,10 @@ footer a{color:var(--accent-deep)}
         <td><input type="number" id="p4_open" value="0" min="0"></td><td><input type="number" id="p4_add" value="0" min="0"></td><td><input type="number" id="p4_disp" value="0" min="0"></td><td><input type="number" id="p4_rep" value="0" min="0"></td></tr>
     </tbody>
   </table>
+  </div>
 
-  <h3>سقف فوائد القروض <span class="en">Loan-charge cap — Regs Art. 9(2)</span></h3>
+  <div class="sub-group" id="sub-c-loan">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-loan" aria-expanded="true" aria-controls="sub-c-loan" title="طي/فتح المجموعة"><span class="chev">▾</span></button>سقف فوائد القروض <span class="en">Loan-charge cap — Regs Art. 9(2)</span> <span class="sub-sum" id="sum-sub-c-loan"></span></h3>
   <p class="hint">تُخصم حتى الأقل من الفوائد الفعلية المؤهلة أو: دخل الفوائد + 50% × (الدخل الخاضع عدا دخل الفوائد − المصروفات المسموحة عدا الفوائد). ليست قاعدة 50% من EBITDA. اتركها صفرًا إذا لم تنطبق.</p>
   <div class="grid">
     <div><label for="c_loanActual">فوائد القروض الفعلية المؤهلة <span class="en">Actual eligible loan charges</span></label><input type="number" id="c_loanActual" value="0" min="0"></div>
@@ -318,15 +341,22 @@ footer a{color:var(--accent-deep)}
     <div><label for="c_loanTaxExcl">الدخل الخاضع عدا دخل الفوائد <span class="en">Taxable income excl. loan-charge income</span></label><input type="number" id="c_loanTaxExcl" value="0" min="0"></div>
     <div><label for="c_loanExpExcl">المصروفات المسموحة عدا الفوائد <span class="en">Allowable expenses excl. loan charges</span></label><input type="number" id="c_loanExpExcl" value="0" min="0"></div>
   </div>
+  </div>
 
-  <h3>الخسائر المرحلة والدفعات المقدمة <span class="en">Losses &amp; advances — Arts. 21, 70</span></h3>
+  <div class="sub-group" id="sub-c-loss">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-loss" aria-expanded="true" aria-controls="sub-c-loss" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الخسائر المرحلة والدفعات المقدمة <span class="en">Losses &amp; advances — Arts. 21, 70</span> <span class="sub-sum" id="sum-sub-c-loss"></span></h3>
   <div class="grid">
     <div><label for="c_priorLoss">خسائر سنوات سابقة مرحلة <span class="en">Prior-year losses carried forward</span></label><input type="number" id="c_priorLoss" value="0" min="0">
       <div class="muted">ترحيل بلا حد زمني، بحد أقصى 25% من ربح السنة؛ لا ترحيل للخلف. تغيير ملكية/سيطرة ≥50% من الحصة غير السعودية يمنع خصم خسائر ما قبل التغيير إلا باستمرار النشاط نفسه (م43/ب).</div></div>
     <div><label for="c_priorTax">ضريبة السنة السابقة (من الإقرار) <span class="en">Prior-year tax</span></label><input type="number" id="c_priorTax" value="0" min="0"></div>
     <div><label for="c_priorWHT">الاستقطاع في السنة السابقة <span class="en">Prior-year WHT</span></label><input type="number" id="c_priorWHT" value="0" min="0"></div>
   </div>
+  </div>
+
+  <div class="sub-group" id="sub-c-steps">
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-steps" aria-expanded="true" aria-controls="sub-c-steps" title="طي/فتح المجموعة"><span class="chev">▾</span></button>خطوات حساب ضريبة الدخل — 20% <span class="sub-sum" id="sum-sub-c-steps"></span></h3>
   <div id="citSteps"></div>
+  </div>
 </section>
 
 <!-- ============ 3. Summary ============ -->
@@ -335,8 +365,8 @@ footer a{color:var(--accent-deep)}
     <h2><button type="button" class="sec-toggle" data-collapse="sec-summary" aria-expanded="true" aria-controls="sec-summary" title="طي/فتح القسم"><span class="chev">▾</span></button><span id="summaryTitleText">الملخص — زكاة + ضريبة الدخل</span> <span class="en">Summary</span> <span class="sec-sum" id="sum-summary"></span></h2>
     <div id="summaryLines"></div>
   </div>
-  <div class="card">
-    <h2>موعد الإقرار والدفعات المقدمة</h2>
+  <div class="card sub-group" id="sub-s-deadline">
+    <h2><button type="button" class="sec-toggle" data-collapse="sub-s-deadline" aria-expanded="true" aria-controls="sub-s-deadline" title="طي/فتح المجموعة"><span class="chev">▾</span></button>موعد الإقرار والدفعات المقدمة <span class="sub-sum" id="sum-sub-s-deadline"></span></h2>
     <div id="deadlineBox"></div>
     <div class="btnrow noprint">
       <button class="btn" id="btnPrint" type="button">طباعة / حفظ PDF</button>
@@ -1140,7 +1170,15 @@ if (typeof document !== 'undefined') (function () {
   const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
 
   /* ---------- Collapsible sections (state persists in localStorage) ---------- */
-  const SECTION_IDS = ['sec-basics', 'sec-import', 'sec-zakat', 'sec-cit', 'sec-summary'];
+  // Collapsible: sections 3-5 + every titled sub-group inside them. Sections 1-2
+  // (company data, input mode) have no toggles and stay always open (Mohamed,
+  // 7 Dec 2026). State persists in localStorage under the same key as before.
+  const COLLAPSE_IDS = ['sec-zakat', 'sec-cit', 'sec-summary',
+    'sub-z-eq', 'sub-z-ncl', 'sub-z-cur', 'sub-z-ded', 'sub-z-profit', 'sub-z-steps',
+    'sub-c-add', 'sub-c-dep', 'sub-c-loan', 'sub-c-loss', 'sub-c-steps',
+    'sub-s-deadline'];
+  const SUB_SUM_IDS = ['sum-sub-z-eq', 'sum-sub-z-ncl', 'sum-sub-z-cur', 'sum-sub-z-ded', 'sum-sub-z-profit', 'sum-sub-z-steps',
+    'sum-sub-c-add', 'sum-sub-c-dep', 'sum-sub-c-loan', 'sum-sub-c-loss', 'sum-sub-c-steps', 'sum-sub-s-deadline'];
   const COLLAPSE_KEY = 'sztax-collapsed-v1';
   const panelState = {}; // in-memory collapsed state for import panels (they don't survive reload anyway)
   function setToggleVisual(btn, collapsed) {
@@ -1148,16 +1186,16 @@ if (typeof document !== 'undefined') (function () {
     btn.setAttribute('aria-expanded', String(!collapsed));
     const ch = btn.querySelector('.chev'); if (ch) ch.textContent = collapsed ? '◂' : '▾';
   }
-  function toggleSection(id) {
+  function toggleCollapse(id) {
     if (id === 'sec-cit' && citLocked) return; // CIT section is locked while the company is Saudi-only
-    const sec = $(id); if (!sec) return;
-    const collapsed = sec.classList.toggle('collapsed');
-    setToggleVisual(sec.querySelector('[data-collapse="' + id + '"]'), collapsed);
+    const el = $(id); if (!el) return;
+    const collapsed = el.classList.toggle('collapsed');
+    setToggleVisual(el.querySelector('[data-collapse="' + id + '"]'), collapsed);
     saveCollapsed();
   }
   function saveCollapsed() {
     try {
-      const ids = SECTION_IDS.filter(id => { const s = $(id); return s && s.classList.contains('collapsed'); });
+      const ids = COLLAPSE_IDS.filter(id => { const s = $(id); return s && s.classList.contains('collapsed'); });
       localStorage.setItem(COLLAPSE_KEY, JSON.stringify(ids));
     } catch (e) { /* storage unavailable — collapse state is optional */ }
   }
@@ -1166,10 +1204,13 @@ if (typeof document !== 'undefined') (function () {
       const raw = localStorage.getItem(COLLAPSE_KEY);
       if (!raw) return;
       JSON.parse(raw).forEach(id => {
+        if (!COLLAPSE_IDS.includes(id)) return; // stale id (e.g. sec-basics/sec-import, no longer collapsible)
         const sec = $(id); if (!sec) return;
         sec.classList.add('collapsed');
         setToggleVisual(sec.querySelector('[data-collapse="' + id + '"]'), true);
       });
+      // Sections 1-2 are never collapsible: strip any stale collapsed class.
+      ['sec-basics', 'sec-import'].forEach(id => { const s = $(id); if (s) s.classList.remove('collapsed'); });
     } catch (e) { /* bad stored value — start expanded */ }
   }
   // CIT section rule (Mohamed, 7 Dec 2026): the income-tax section stays closed
@@ -1209,7 +1250,7 @@ if (typeof document !== 'undefined') (function () {
   function panelClose() { return '</div></div>'; }
   document.addEventListener('click', e => {
     const secBtn = e.target.closest('[data-collapse]');
-    if (secBtn) { toggleSection(secBtn.getAttribute('data-collapse')); return; }
+    if (secBtn) { toggleCollapse(secBtn.getAttribute('data-collapse')); return; }
     const pBtn = e.target.closest('[data-panel-toggle]');
     if (pBtn) {
       const id = pBtn.getAttribute('data-panel-toggle');
@@ -1342,8 +1383,8 @@ if (typeof document !== 'undefined') (function () {
     };
   }
 
-  function stepsTable(title, steps) {
-    let h = '<h3>' + esc(title) + '</h3><table class="steps"><tbody>';
+  function stepsTable(steps) { // title lives in the static sub-group header (sub-z-steps / sub-c-steps)
+    let h = '<table class="steps"><tbody>';
     steps.forEach(s => {
       const v = s.text ? esc(s.value) : SZ.fmtExact(s.value);
       h += '<tr' + (s.total ? ' class="total"' : '') + '><td>' + esc(s.label) + '</td><td class="num">' + v + '</td></tr>';
@@ -1364,6 +1405,7 @@ if (typeof document !== 'undefined') (function () {
       setText('sum-zakat', 'زكاة الحصة السعودية: —');
       setText('sum-cit', 'ضريبة الحصة الأجنبية: —');
       setText('sum-summary', 'الإجمالي: —');
+      SUB_SUM_IDS.forEach(id => setText(id, '—'));
       $('summaryLines').innerHTML = '<div class="callout danger">لا يمكن الحساب — تاريخ نهاية الفترة قبل تاريخ البداية. صحّح التواريخ أعلاه.</div>';
       $('zakatSteps').innerHTML = ''; $('citSteps').innerHTML = ''; $('deadlineBox').innerHTML = '';
       window.__lastCalc = null;
@@ -1383,11 +1425,11 @@ if (typeof document !== 'undefined') (function () {
     const adv = SZ.calcAdvances(inp.cit.priorYearTax, inp.cit.priorYearWHT);
     const mix = SZ.calcMixed(z.zakatWhole, c.taxWhole, inp.saudiPct, { listed: inp.listed, foundersPct: inp.foundersPct });
 
-    let zh = stepsTable('خطوات حساب الزكاة — م21–28', z.steps);
+    let zh = stepsTable(z.steps);
     if (z.noBase) zh += '<div class="callout info">لا وعاء زكاة لهذه السنة (م27/3): الوعاء سالب ولا يوجد ربح معدل.</div>';
     $('zakatSteps').innerHTML = zh;
 
-    let ch = stepsTable('خطوات حساب ضريبة الدخل — 20%', c.steps);
+    let ch = stepsTable(c.steps);
     ch += '<h3>الإهلاك الضريبي حسب المجموعات — م17</h3><table class="steps"><thead><tr><th>المجموعة</th><th class="num">الرصيد الخاضع</th><th class="num">الإهلاك</th><th class="num">إصلاحات قابلة للخصم</th><th class="num">رصيد الإقفال</th></tr></thead><tbody>';
     c.dep.rows.forEach(r => {
       ch += '<tr><td>' + esc(r.label) + ' (' + (r.rate * 100) + '%)' + (r.fullWriteOff ? ' — خصم كامل (رصيد &lt; 1,000)' : '') + '</td>'
@@ -1441,6 +1483,23 @@ if (typeof document !== 'undefined') (function () {
     setText('sum-zakat', 'زكاة الحصة السعودية: ' + SZ.fmt(mix.zakat) + ' ريال');
     setText('sum-cit', 'ضريبة الحصة الأجنبية: ' + SZ.fmt(mix.cit) + ' ريال');
     setText('sum-summary', 'الإجمالي: ' + SZ.fmt(mix.total) + ' ريال');
+
+    // Sub-group summaries (shown in the sub-header while a sub-group is folded)
+    const ta = inp.zakat.totalAssets > 0 ? inp.zakat.totalAssets : inp.zakat.currentAssets + inp.zakat.nonCurrentAssets;
+    const ab6 = inp.cit.addbacks.entertainment + inp.cit.addbacks.partnerSalary + inp.cit.addbacks.fines
+      + inp.cit.addbacks.provisions + inp.cit.addbacks.taxZakatPaid + inp.cit.addbacks.other;
+    setText('sum-sub-z-eq', 'الإجمالي: ' + SZ.fmt(z.equityTotal) + ' ريال');
+    setText('sum-sub-z-ncl', 'الإجمالي: ' + SZ.fmt(z.totalNCL) + ' ريال');
+    setText('sum-sub-z-cur', 'إجمالي الأصول: ' + SZ.fmt(ta) + ' ريال');
+    setText('sum-sub-z-ded', 'الإجمالي: ' + SZ.fmt(z.totalDeductions) + ' ريال');
+    setText('sum-sub-z-profit', 'الربح المعدل: ' + SZ.fmt(z.adjustedProfit) + ' ريال');
+    setText('sum-sub-z-steps', 'زكاة الشركة كاملة: ' + SZ.fmt(z.zakatWhole) + ' ريال');
+    setText('sum-sub-c-add', 'الإجمالي: ' + SZ.fmt(ab6) + ' ريال');
+    setText('sum-sub-c-dep', 'الإهلاك الضريبي: ' + SZ.fmt(c.dep.totalDepreciation) + ' ريال');
+    setText('sum-sub-c-loan', 'القابل للخصم: ' + SZ.fmt(c.loan.deductible) + ' ريال');
+    setText('sum-sub-c-loss', 'الخسائر المستخدمة: ' + SZ.fmt(c.loss.usable) + ' ريال');
+    setText('sum-sub-c-steps', 'ضريبة الشركة كاملة: ' + SZ.fmt(c.taxWhole) + ' ريال');
+    setText('sum-sub-s-deadline', dl ? 'الموعد: ' + SZ.formatDateAr(dl) : '—');
 
     // CIT section rule: closed + locked while the company is Saudi-only,
     // auto-opens when there is a foreign share (mixed or fully foreign).
