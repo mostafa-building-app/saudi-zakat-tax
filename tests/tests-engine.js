@@ -1,4 +1,4 @@
-// Engine tests: T1-T6, T8-T10 + Art. 17/25/27/28 edge cases
+// Engine tests: T1-T6, T8-T10 + Article 17/25/27/28 edge cases
 const { loadEngine, check, approx, summary } = require('./harness');
 const SZ = loadEngine();
 
@@ -54,8 +54,8 @@ const t1h = SZ.calcZakat(zakatBase({
 }));
 check('T1 zakat Hijri = 10,750', t1h.zakatWhole === 10750, t1h.zakatWhole);
 
-// ---------- T2: Art. 27 Ex. 16 ----------
-console.log('T2 Art. 27 Ex. 16');
+// ---------- T2: Article 27 Ex. 16 ----------
+console.log('T2 Article 27 Ex. 16');
 const t2 = SZ.calcZakat(zakatBase({
   equity: { capital: 15000 },
   ncl: { debts: 5000 },
@@ -66,8 +66,8 @@ const t2 = SZ.calcZakat(zakatBase({
 check('T2 ordinary base = 11,000', t2.base0 === 11000, t2.base0);
 check('T2 alternative base = 16,000 (NOT 20,000)', t2.base === 16000 && t2.art27Applied, t2.base);
 
-// ---------- T3: Art. 27 Ex. 17 ----------
-console.log('T3 Art. 27 Ex. 17');
+// ---------- T3: Article 27 Ex. 17 ----------
+console.log('T3 Article 27 Ex. 17');
 const t3 = SZ.calcZakat(zakatBase({
   equity: { capital: 52000 },
   nonCurrentAssets: 55000, totalAssets: 55000,
@@ -77,8 +77,8 @@ const t3 = SZ.calcZakat(zakatBase({
 check('T3 base before Art 27 = -3,000', t3.base0 === -3000, t3.base0);
 check('T3 negative base + adjusted loss -> NO base', t3.noBase && t3.base === 0, t3.base);
 
-// ---------- T4: Art. 27 Ex. 18 ----------
-console.log('T4 Art. 27 Ex. 18');
+// ---------- T4: Article 27 Ex. 18 ----------
+console.log('T4 Article 27 Ex. 18');
 const t4 = SZ.calcZakat(zakatBase({
   equity: { capital: 19000 },
   bookProfit: -18000, nonAcceptedExpenses: 0,
@@ -130,8 +130,8 @@ check('T9 loss exceeding cap: usable 420,000, remaining 80,000', l2.usable === 4
 const l3 = SZ.calcLossRelief(100000, 0);
 check('T9 no income -> no relief', l3.usable === 0, JSON.stringify(l3));
 
-// ---------- Art. 17 depreciation pools ----------
-console.log('Art. 17 depreciation pools');
+// ---------- Article 17 depreciation pools ----------
+console.log('Article 17 depreciation pools');
 check('Pool rates 5/10/25/20/10', JSON.stringify(SZ.DEP_POOLS.map(p => p.rate)) === JSON.stringify([0.05, 0.10, 0.25, 0.20, 0.10]));
 const d1 = SZ.calcDepreciationPool({ key: 'buildings', rate: 0.05, opening: 1000000, additions: 0, disposals: 0, repairs: 0 });
 check('Buildings 5% of 1,000,000 = 50,000', d1.depreciation === 50000 && d1.closing === 950000, JSON.stringify(d1));
@@ -151,8 +151,8 @@ check('Loan cap non-binding: cap 160,000, all 100,000 deductible', lc1.cap === 1
 const lc2 = SZ.calcLoanCap({ actual: 200000, loanIncome: 10000, taxableExcl: 500000, expensesExcl: 200000 });
 check('Loan cap binding: deductible 160,000, non-deductible 40,000', lc2.deductible === 160000 && lc2.nonDeductible === 40000, JSON.stringify(lc2));
 
-// ---------- Art. 25(3) / 29(2)(ii) / liabilities cap / Art. 28 binding ----------
-console.log('Art. 25/28 placements');
+// ---------- Article 25(3) / 29(2)(ii) / liabilities cap / Article 28 binding ----------
+console.log('Article 25/28 placements');
 const p1 = SZ.calcZakat(zakatBase({
   currentLiabilities: 500000, currentAssets: 1000000, nonCurrentAssets: 0, totalAssets: 1000000,
   deducted: [{ key: 'materials', label: 'materials', amount: 200000, current: true }],

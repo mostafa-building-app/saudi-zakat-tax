@@ -10,7 +10,7 @@ const { bootApp, $, setInput, click, text, check, summary } = require('./harness
   check('CIT section exists', !!$(document, '#sec-cit'));
   check('Import section exists', !!$(document, '#sec-import'));
   check('Summary hero exists', !!$(document, '#summaryHero'));
-  check('Art. 63 guidance list present', (text(document, '#sec-zakat') || '').includes('الزكاة أو ضريبة الدخل المسددة'));
+  check('Article 63 guidance list present', (text(document, '#sec-zakat') || '').includes('الزكاة أو ضريبة الدخل المسددة'));
   check('Disclaimer present (estimates, not a filed return)', (document.body.textContent || '').includes('تقديرية لأغراض التخطيط'));
   check('Default Gregorian rate label shows 2.5777%', (text(document, '#rateLabel') || '').includes('2.5777%'), text(document, '#rateLabel'));
   check('Export CSV + print buttons exist', !!$(document, '#btnCSV') && !!$(document, '#btnPrint'));
@@ -33,7 +33,7 @@ const { bootApp, $, setInput, click, text, check, summary } = require('./harness
   check('T1 hero zakat (100% Saudi, Gregorian) shows ceiled 11,085', hero.includes('11,085'), hero);
   const steps = text(document, '#zakatSteps') || '';
   check('T1 steps show base 430,000', steps.includes('430,000'), steps.slice(0, 400));
-  check('T1 steps show Art. 27 alternative base', steps.includes('م27'), steps.slice(0, 400));
+  check('T1 steps show Article 27 alternative base', steps.includes('مادة رقم (27)'), steps.slice(0, 400));
   check('Filing deadline 30 April 2026 (31 Dec 2025 + 120 days)', (text(document, '#deadlineBox') || '').includes('أبريل') && (text(document, '#deadlineBox') || '').includes('2026'), text(document, '#deadlineBox'));
 
   // Hijri switch
