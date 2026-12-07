@@ -19,7 +19,7 @@ function loadEngine() {
   return sandbox.window.SZ;
 }
 
-async function bootApp() {
+async function bootApp(seed) {
   const html = fs.readFileSync(HTML_PATH, 'utf8');
   const dom = new JSDOM(html, {
     url: 'http://localhost/',
@@ -31,6 +31,8 @@ async function bootApp() {
       window.scrollTo = () => {};
       window.URL.createObjectURL = () => 'blob:x';
       window.URL.revokeObjectURL = () => {};
+      // seed localStorage before page scripts run (e.g. saved collapsed sections)
+      if (seed) Object.keys(seed).forEach(k => window.localStorage.setItem(k, seed[k]));
     },
   });
   await new Promise(r => setTimeout(r, 200));
