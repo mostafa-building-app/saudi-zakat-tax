@@ -1,0 +1,103 @@
+// DOM tests: drive the real page in jsdom — T1 via the forms, import flow, mixed split, deadline
+const { bootApp, $, setInput, click, text, check, summary } = require('./harness');
+
+(async () => {
+  const { window, document } = await bootApp();
+
+  console.log('Page structure');
+  check('Page title mentions zakat', (document.title || '').includes('زكاة'));
+  check('Zakat section exists', !!$(document, '#sec-zakat'));
+  check('CIT section exists', !!$(document, '#sec-cit'));
+  check('Import section exists', !!$(document, '#sec-import'));
+  check('Summary hero exists', !!$(document, '#summaryHero'));
+  check('Art. 63 guidance list present', (text(document, '#sec-zakat') || '').includes('الزكاة أو ضريبة الدخل المسددة'));
+  check('Disclaimer present (estimates, not a filed return)', (document.body.textContent || '').includes('تقديرية لأغراض التخطيط'));
+  check('Default Gregorian rate label shows 2.5777%', (text(document, '#rateLabel') || '').includes('2.5777%'), text(document, '#rateLabel'));
+  check('Export CSV + print buttons exist', !!$(document, '#btnCSV') && !!$(document, '#btnPrint'));
+
+  // ---------- T1 via the manual forms ----------
+  console.log('T1 via DOM (manual entry)');
+  setInput(window, document, '#z_capital', '800000');
+  setInput(window, document, '#z_retained', '500000');
+  setInput(window, document, '#z_ncl_debts', '600000');
+  setInput(window, document, '#z_ncl_eosb', '200000');
+  setInput(window, document, '#z_cl', '900000');
+  setInput(window, document, '#z_ca', '1000000');
+  setInput(window, document, '#z_nca', '2000000');
+  setInput(window, document, '#z_ta', '3000000');
+  setInput(window, document, '#d_fixed', '1500000');
+  setInput(window, document, '#d_invSa', '400000');
+  setInput(window, document, '#z_bookProfit', '400000');
+  setInput(window, document, '#z_nonAccepted', '30000');
+  const hero = text(document, '#summaryLines') || '';
+  check('T1 hero zakat (100% Saudi, Gregorian) shows ceiled 11,085', hero.includes('11,085'), hero);
+  const steps = text(document, '#zakatSteps') || '';
+  check('T1 steps show base 430,000', steps.includes('430,000'), steps.slice(0, 400));
+  check('T1 steps show Art. 27 alternative base', steps.includes('م27'), steps.slice(0, 400));
+  check('Filing deadline 30 April 2026 (31 Dec 2025 + 120 days)', (text(document, '#deadlineBox') || '').includes('أبريل') && (text(document, '#deadlineBox') || '').includes('2026'), text(document, '#deadlineBox'));
+
+  // Hijri switch
+  click(document, 'input[name="yearType"][value="hijri"]');
+  const heroH = text(document, '#summaryLines') || '';
+  check('T1 Hijri hero zakat = 10,750', heroH.includes('10,750'), heroH);
+  click(document, 'input[name="yearType"][value="gregorian"]');
+
+  // Mixed 60/40 on the same T1 figures
+  setInput(window, document, '#f_saudiPct', '60');
+  const hero60 = text(document, '#summaryLines') || '';
+  check('Mixed 60%: zakat share shows 6,651 (60% of 11,084.04, ceiled)', hero60.includes('6,651'), hero60);
+  setInput(window, document, '#f_saudiPct', '100');
+
+  // Listed toggle
+  click(document, '#f_listed');
+  check('Listed checkbox reveals founders-% box + warning', $(document, '#listedBox').style.display !== 'none' && (text(document, '#listedBox') || '').includes('المتداولة'));
+  click(document, '#f_listed');
+
+  // ---------- CIT via DOM (T5) ----------
+  console.log('T5 via DOM');
+  setInput(window, document, '#z_bookProfit', '1500000'); // CIT shares the book-profit field with zakat (was 400,000 from T1)
+  setInput(window, document, '#c_entertain', '40000');
+  setInput(window, document, '#c_partner', '100000');
+  setInput(window, document, '#c_fines', '10000');
+  setInput(window, document, '#c_provisions', '60000');
+  setInput(window, document, '#c_bookDep', '150000');
+  setInput(window, document, '#p2_open', '720000');
+  setInput(window, document, '#c_priorLoss', '400000');
+  const citSteps = text(document, '#citSteps') || '';
+  check('T5 steps show taxable 1,280,000', citSteps.includes('1,280,000'), citSteps.slice(0, 500));
+  check('T5 steps show tax 256,000', citSteps.includes('256,000'), citSteps.slice(0, 500));
+
+  // ---------- Import flow: sample CSV -> mapping -> confirm -> same result ----------
+  console.log('Import flow via DOM');
+  click(document, '#btnClear'); // reset to defaults
+  click(document, 'input[name="inputMode"][value="import"]');
+  check('Import box becomes visible', $(document, '#importBox').style.display !== 'none');
+  click(document, '#btn_sample');
+  const mapRows = document.querySelectorAll('#mapArea table.map tbody tr');
+  check('Mapping table shows 9 accounts', mapRows.length === 9, mapRows.length);
+  const selects = document.querySelectorAll('#mapArea select[data-map-idx]');
+  let allMapped = true;
+  selects.forEach(s => { if (!s.value) allMapped = false; });
+  check('All sample accounts get a suggested mapping', allMapped);
+  click(document, '#btn_confirmMap');
+  check('Confirm fills capital = 800,000', $(document, '#z_capital').value === '800000', $(document, '#z_capital').value);
+  check('Confirm fills fixed assets = 1,500,000', $(document, '#d_fixed').value === '1500000', $(document, '#d_fixed').value);
+  check('Confirm fills non-current assets = 2,000,000', $(document, '#z_nca').value === '2000000', $(document, '#z_nca').value);
+  setInput(window, document, '#z_bookProfit', '400000');
+  setInput(window, document, '#z_nonAccepted', '30000');
+  const heroImp = text(document, '#summaryLines') || '';
+  check('Import path gives same T1 zakat 11,085', heroImp.includes('11,085'), heroImp);
+
+  // Unmapped account blocks confirmation
+  click(document, '#btn_sample');
+  const sel0 = document.querySelector('select[data-map-idx="0"]');
+  sel0.value = '';
+  sel0.dispatchEvent(new window.Event('change', { bubbles: true }));
+  click(document, '#btn_confirmMap');
+  check('Unmapped account blocks confirmation with a warning', (text(document, '#mapMsg') || '').includes('بلا مطابقة'), text(document, '#mapMsg'));
+  sel0.value = 'ignore';
+  click(document, '#btn_confirmMap');
+  check('Explicit ignore allows confirmation and is listed', (text(document, '#ignoredBox') || '').includes('تم تجاهلها صراحة'), text(document, '#ignoredBox'));
+
+  process.exit(summary('tests-ui'));
+})().catch(e => { console.error(e); process.exit(1); });
