@@ -32,6 +32,7 @@ input[type=number],input[type=date],input[type=text],select,textarea{
 input[type=number]{direction:ltr;text-align:right}
 textarea{direction:ltr;text-align:left;font-size:13px;min-height:140px}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+input:disabled{background:#f3f0ea;color:var(--sub);cursor:not-allowed}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 @media(max-width:640px){.grid{grid-template-columns:1fr}}
 .optcards{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
@@ -70,6 +71,7 @@ table.map select{padding:7px 8px;font-size:13.5px}
 .badge{display:inline-block;background:var(--accent-soft);color:var(--accent-deep);border-radius:8px;padding:1px 9px;font-size:12px;font-weight:800}
 /* Collapsible sections: the header stays, the body hides. State persists in localStorage. */
 .sec-toggle{background:none;border:none;cursor:pointer;font:inherit;color:inherit;padding:0;margin-inline-end:4px;vertical-align:middle}
+.sec-toggle:disabled{opacity:.45;cursor:not-allowed}
 .sec-toggle .chev{display:inline-block;font-size:15px}
 .sec-sum{display:none;font-size:13px;font-weight:400;color:var(--sub)}
 .hero .sec-sum{color:#cfe0da}
@@ -108,18 +110,23 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 0. Company basics ============ -->
 <section class="card" id="sec-basics">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-basics" aria-expanded="true" aria-controls="sec-basics" title="طي/فتح القسم"><span class="chev">▾</span></button>١ — بيانات الشركة والسنة المالية <span class="sec-sum" id="sum-basics"></span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-basics" aria-expanded="true" aria-controls="sec-basics" title="طي/فتح القسم"><span class="chev">▾</span></button>1 — بيانات الشركة والسنة المالية <span class="sec-sum" id="sum-basics"></span></h2>
   <p class="hint">Company &amp; fiscal year — الملكية تُقاس في نهاية السنة المالية (م13/4 من لائحة الزكاة).</p>
   <div class="grid">
+    <div>
+      <label for="f_yearStart">بداية الفترة المالية <span class="en">Fiscal year start</span></label>
+      <input type="date" id="f_yearStart" value="2025-01-01">
+    </div>
     <div>
       <label for="f_yearEnd">نهاية السنة المالية <span class="en">Fiscal year-end</span></label>
       <input type="date" id="f_yearEnd" value="2025-12-31">
     </div>
-    <div>
-      <label for="f_saudiPct">نسبة الملكية السعودية / الخليجية % <span class="en">Saudi / GCC ownership %</span></label>
-      <input type="number" id="f_saudiPct" value="100" min="0" max="100" step="0.01">
-      <div class="muted">الباقي (<span id="foreignPctLabel">0</span>%) حصة أجنبية تخضع لضريبة الدخل 20%.</div>
-    </div>
+  </div>
+  <div class="callout danger" id="dateErr" style="display:none"></div>
+  <div>
+    <label for="f_saudiPct">نسبة الملكية السعودية / الخليجية % <span class="en">Saudi / GCC ownership %</span></label>
+    <input type="number" id="f_saudiPct" value="100" min="0" max="100" step="0.01">
+    <div class="muted">الباقي (<span id="foreignPctLabel">0</span>%) حصة أجنبية تخضع لضريبة الدخل 20%.</div>
   </div>
   <label>نوع السنة المالية <span class="en">Fiscal year type</span></label>
   <div class="optcards" id="yearTypeCards">
@@ -129,12 +136,13 @@ footer a{color:var(--accent-deep)}
   <div class="grid">
     <div>
       <label for="f_days">عدد أيام السنة المالية <span class="en">Days in fiscal year</span></label>
-      <input type="number" id="f_days" value="365" min="1" max="400">
+      <input type="number" id="f_days" value="365" min="1" max="400" disabled>
+      <div class="muted">يُحسب تلقائيًا من بداية الفترة ونهايتها (شاملًا يومي البداية والنهاية) — غير قابل للتعديل.</div>
     </div>
     <div>
       <label for="f_hijriDays">عدد أيام السنة الهجرية <span class="en">Days in Hijri year</span></label>
-      <input type="number" id="f_hijriDays" value="354" min="354" max="355">
-      <div class="muted">354 يومًا عادةً، 355 في السنة الهجرية الكبيسة.</div>
+      <input type="number" id="f_hijriDays" value="354" min="354" max="355" disabled>
+      <div class="muted">المقسوم الهجري المعياري 354 يومًا — يُستخدم دائمًا لحساب معدل السنة الميلادية.</div>
     </div>
   </div>
   <div class="callout info" id="rateBox">معدل الزكاة المحسوب: <b id="rateLabel">—</b></div>
@@ -152,7 +160,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 0b. Input mode ============ -->
 <section class="card noprint" id="sec-import">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-import" aria-expanded="true" aria-controls="sec-import" title="طي/فتح القسم"><span class="chev">▾</span></button>٢ — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span> <span class="sec-sum" id="sum-import"></span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-import" aria-expanded="true" aria-controls="sec-import" title="طي/فتح القسم"><span class="chev">▾</span></button>2 — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span> <span class="sec-sum" id="sum-import"></span></h2>
   <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو PDF أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات م63) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
   <div class="optcards">
     <label class="optcard"><input type="radio" name="inputMode" value="manual" checked> إدخال يدوي <span class="en">Manual entry</span></label>
@@ -191,7 +199,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 1. Zakat engine ============ -->
 <section class="card" id="sec-zakat">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-zakat" aria-expanded="true" aria-controls="sec-zakat" title="طي/فتح القسم"><span class="chev">▾</span></button>٣ — محرك الزكاة <span class="en">Zakat engine — Arts. 21–28</span> <span class="sec-sum" id="sum-zakat"></span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-zakat" aria-expanded="true" aria-controls="sec-zakat" title="طي/فتح القسم"><span class="chev">▾</span></button>3 — محرك الزكاة <span class="en">Zakat engine — Arts. 21–28</span> <span class="sec-sum" id="sum-zakat"></span></h2>
   <p class="hint">جميع البنود بقيم نهاية السنة المالية (م17). المبالغ بالريال السعودي.</p>
 
   <h3>حقوق الملكية وما في حكمها <span class="en">Equity &amp; equivalents — Art. 23(1)</span></h3>
@@ -268,7 +276,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 2. CIT engine ============ -->
 <section class="card" id="sec-cit">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-cit" aria-expanded="true" aria-controls="sec-cit" title="طي/فتح القسم"><span class="chev">▾</span></button>٤ — محرك ضريبة الدخل <span class="en">Income tax engine — 20%, Arts. 6–21</span> <span class="sec-sum" id="sum-cit"></span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-cit" aria-expanded="true" aria-controls="sec-cit" title="طي/فتح القسم"><span class="chev">▾</span></button>4 — محرك ضريبة الدخل <span class="en">Income tax engine — 20%, Arts. 6–21</span> <span class="sec-sum" id="sum-cit"></span></h2>
   <p class="hint">نقطة البداية صافي الربح الدفتري نفسه أعلاه، ثم التعديلات. الزكاة المدفوعة <b>غير قابلة للخصم</b> لضريبة الدخل — وإذا ظهر سطر زكاة في التسوية يُوسم «يُضاف / غير قابل للخصم».</p>
 
   <h3>إضافات غير قابلة للخصم <span class="en">Non-deductible add-backs — Arts. 10, 13</span></h3>
@@ -324,7 +332,7 @@ footer a{color:var(--accent-deep)}
 <!-- ============ 3. Summary ============ -->
 <section id="sec-summary">
   <div class="hero" id="summaryHero">
-    <h2><button type="button" class="sec-toggle" data-collapse="sec-summary" aria-expanded="true" aria-controls="sec-summary" title="طي/فتح القسم"><span class="chev">▾</span></button>الملخص — زكاة + ضريبة الدخل <span class="en">Summary</span> <span class="sec-sum" id="sum-summary"></span></h2>
+    <h2><button type="button" class="sec-toggle" data-collapse="sec-summary" aria-expanded="true" aria-controls="sec-summary" title="طي/فتح القسم"><span class="chev">▾</span></button><span id="summaryTitleText">الملخص — زكاة + ضريبة الدخل</span> <span class="en">Summary</span> <span class="sec-sum" id="sum-summary"></span></h2>
     <div id="summaryLines"></div>
   </div>
   <div class="card">
@@ -337,7 +345,6 @@ footer a{color:var(--accent-deep)}
       <button class="btn secondary" id="btnClear" type="button">مسح كل المدخلات</button>
     </div>
     <div id="ignoredBox"></div>
-    <div class="callout warn"><b>خارج النطاق (المرحلة 2):</b> الزكاة التقديرية (المبيعات ÷ 8 + المبيعات × 15%، حد أدنى 500 ريال)، وحدة ضريبة الاستقطاع الشهرية (5%/15%/20%)، وم73 للعقارات تحت التطوير/البيع على الخارطة، والضريبة الدنيا التكميلية DMTT (مسودة مقترحة من 2027 — ليست نافذة)، ومشروع نظام ضريبة الدخل الجديد (لم يُقر). النفط/الهيدروكربونات (50–85%) والمقرات الإقليمية RHQ لها أنظمة خاصة.</div>
     <p class="hint">المصادر: لائحة جباية الزكاة ق1007 (29 فبراير 2024) وتعديل ق1248 (م73، 9 أبريل 2025)؛ الدليل العام للزكاة (ZATCA، أكتوبر 2024)؛ نظام ضريبة الدخل م/1 (2004) ولائحته ق1535؛ الدليل المبسط لضريبة الدخل (النسخة الثانية، مايو 2026)؛ دليل الاستقطاع (النسخة الثانية، مايو 2026). أدلة ZATCA: <a href="https://zatca.gov.sa/en/HelpCenter/guidelines" target="_blank" rel="noopener">zatca.gov.sa — Help Center / Guidelines</a></p>
   </div>
 </section>
@@ -571,6 +578,17 @@ const SZ = (function () {
     const zakat = num(zakatWhole) * zakatPct / 100;
     const cit = num(citWhole) * citPct / 100;
     return { zakatPct, citPct, zakat, cit, total: zakat + cit, listed: !!o.listed };
+  }
+
+  /* ---------- Period length: inclusive day count from start to end ---------- */
+  // 2025-01-01 -> 2025-12-31 = 365; 2024-01-01 -> 2024-12-31 = 366 (leap).
+  // null when either date is missing or the end is before the start.
+  // The days inputs are read-only displays of this value (Mohamed, 7 Dec 2026).
+  function periodDays(startStr, endStr) {
+    const s = new Date((startStr || '') + 'T12:00:00');
+    const e = new Date((endStr || '') + 'T12:00:00');
+    if (isNaN(s) || isNaN(e) || e < s) return null;
+    return Math.round((e - s) / 86400000) + 1; // inclusive of both end days
   }
 
   /* ---------- Filing deadline: year-end + 120 days ---------- */
@@ -1103,7 +1121,7 @@ const SZ = (function () {
     return { ready: remaining.length === 0, remaining };
   }
 
-  return { num, fmt, fmtExact, fmtPct, zakatRate, calcZakat, DEP_POOLS, calcDepreciationPool,
+  return { num, fmt, fmtExact, fmtPct, zakatRate, periodDays, calcZakat, DEP_POOLS, calcDepreciationPool,
     calcDepreciation, calcLoanCap, calcLossRelief, calcCIT, calcAdvances, calcMixed,
     filingDeadline, formatDateAr, BUCKETS, BUCKET_ORDER, suggestBucket, parseCSVLine,
     parseNumCell, parseTrialBalance, parseTrialBalanceCSV, applyMapping,
@@ -1130,6 +1148,7 @@ if (typeof document !== 'undefined') (function () {
     const ch = btn.querySelector('.chev'); if (ch) ch.textContent = collapsed ? '◂' : '▾';
   }
   function toggleSection(id) {
+    if (id === 'sec-cit' && citLocked) return; // CIT section is locked while the company is Saudi-only
     const sec = $(id); if (!sec) return;
     const collapsed = sec.classList.toggle('collapsed');
     setToggleVisual(sec.querySelector('[data-collapse="' + id + '"]'), collapsed);
@@ -1151,6 +1170,33 @@ if (typeof document !== 'undefined') (function () {
         setToggleVisual(sec.querySelector('[data-collapse="' + id + '"]'), true);
       });
     } catch (e) { /* bad stored value — start expanded */ }
+  }
+  // CIT section rule (Mohamed, 7 Dec 2026): the income-tax section stays closed
+  // unless the company has a foreign share — CIT applies only to the foreign
+  // share, so a 100% Saudi company has no CIT at all. The rule runs on every
+  // render, so it overrides any saved collapse state for sec-cit.
+  const CIT_NOTE = 'ضريبة الدخل لا تنطبق — الشركة سعودية بالكامل (الحصة الأجنبية 0%)';
+  let citLocked = false; // true while the CIT section is forced closed (Saudi-only)
+  function applyCitRule(foreignPct) {
+    const sec = $('sec-cit'); if (!sec) return;
+    const btn = sec.querySelector('[data-collapse="sec-cit"]');
+    foreignPct = Math.min(100, Math.max(0, foreignPct || 0));
+    if (foreignPct <= 0) {
+      if (!sec.classList.contains('collapsed')) { sec.classList.add('collapsed'); setToggleVisual(btn, true); saveCollapsed(); }
+      if (btn) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = 'ضريبة الدخل لا تنطبق على شركة سعودية بالكامل'; }
+      citLocked = true;
+      setText('sum-cit', CIT_NOTE);
+    } else {
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-disabled'); btn.title = 'طي/فتح القسم'; }
+      if (citLocked) { // the lock was the only reason it was closed — open it now
+        citLocked = false;
+        sec.classList.remove('collapsed');
+        setToggleVisual(btn, false);
+        saveCollapsed();
+      }
+      // otherwise leave the manual collapsed/expanded state alone; sum-cit keeps
+      // the foreign-tax figure set by render()
+    }
   }
   // One header + open body tag for a collapsible import panel; panelClose() ends it.
   function panelHead(id, title) {
@@ -1242,11 +1288,23 @@ if (typeof document !== 'undefined') (function () {
   }
 
   function collectInputs() {
+    const yearStart = $('f_yearStart').value;
+    const yearEnd = $('f_yearEnd').value;
+    // Days are computed from the period, not entered by hand (Mohamed, 7 Dec 2026):
+    // the two days inputs are read-only displays of these values.
+    // Hijri divisor stays the standard 354 — the Hijri year overlapping a
+    // Gregorian period is ambiguous (start vs end vs majority), and the
+    // verified T10 vectors use 354, so it is not auto-detected.
+    const pd = SZ.periodDays(yearStart, yearEnd);
+    if (pd !== null) { setVal('f_days', pd); setVal('f_hijriDays', 354); }
+    else setVal('f_days', '');
     return {
-      yearEnd: $('f_yearEnd').value,
+      yearStart,
+      yearEnd,
       yearType: yearType(),
-      days: val('f_days'),
-      hijriDays: val('f_hijriDays'),
+      days: pd === null ? 0 : pd,
+      hijriDays: 354,
+      periodError: pd === null,
       saudiPct: val('f_saudiPct'),
       listed: $('f_listed').checked,
       foundersPct: val('f_foundersPct'),
@@ -1294,9 +1352,28 @@ if (typeof document !== 'undefined') (function () {
 
   function render() {
     const inp = collectInputs();
+    const foreignPct = 100 - inp.saudiPct; // shared by the summary + the CIT rule
+    if (inp.periodError) {
+      // No valid period -> nothing can be computed; say so plainly and show
+      // no stale numbers. Export is blocked too (see __lastCalc = null).
+      $('dateErr').style.display = '';
+      $('dateErr').textContent = 'تاريخ نهاية الفترة يجب أن يكون في أو بعد تاريخ البداية — صحّح التواريخ ليُحسب معدل الزكاة.';
+      $('rateLabel').textContent = '—';
+      setText('sum-basics', 'المعدل: —');
+      setText('sum-zakat', 'زكاة الحصة السعودية: —');
+      setText('sum-cit', 'ضريبة الحصة الأجنبية: —');
+      setText('sum-summary', 'الإجمالي: —');
+      $('summaryLines').innerHTML = '<div class="callout danger">لا يمكن الحساب — تاريخ نهاية الفترة قبل تاريخ البداية. صحّح التواريخ أعلاه.</div>';
+      $('zakatSteps').innerHTML = ''; $('citSteps').innerHTML = ''; $('deadlineBox').innerHTML = '';
+      window.__lastCalc = null;
+      applyCitRule(foreignPct);
+      return;
+    }
+    $('dateErr').style.display = 'none';
     const rate = SZ.zakatRate(inp.yearType, inp.days, inp.hijriDays);
     $('rateLabel').textContent = (rate * 100).toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + '%'
-      + (inp.yearType === 'hijri' ? ' (هجرية: 2.5% ثابتة)' : ' (ميلادية: 2.5% × ' + inp.days + ' ÷ ' + (inp.hijriDays || 354) + ')');
+      + (inp.yearType === 'hijri' ? ' (هجرية: 2.5% ثابتة)' : ' (ميلادية: 2.5% × ' + inp.days + ' ÷ ' + (inp.hijriDays || 354) + ')')
+      + ' — الفترة: ' + inp.yearStart + ' إلى ' + inp.yearEnd;
     $('foreignPctLabel').textContent = SZ.fmtExact(100 - inp.saudiPct);
     $('listedBox').style.display = inp.listed ? '' : 'none';
 
@@ -1321,15 +1398,23 @@ if (typeof document !== 'undefined') (function () {
     $('citSteps').innerHTML = ch;
 
     // Summary hero (display: ceiled integers, zakaty convention)
+    // CIT lines appear only when CIT applies (foreign share > 0 — Mohamed,
+    // 7 Dec 2026): a Saudi-only company sees zakat only, and the total is
+    // labelled as zakat alone so it never promises a tax that does not apply.
+    const citApplies = foreignPct > 0;
+    $('summaryTitleText').textContent = citApplies ? 'الملخص — زكاة + ضريبة الدخل' : 'الملخص — الزكاة';
     const lines = [
       ['الزكاة — الحصة السعودية/الخليجية (' + SZ.fmtExact(mix.zakatPct) + '%)', SZ.fmt(mix.zakat), false],
-      ['ضريبة الدخل — الحصة الأجنبية (' + SZ.fmtExact(mix.citPct) + '%)', SZ.fmt(mix.cit), false],
-      ['الإجمالي المستحق (زكاة + ضريبة)', SZ.fmt(mix.total), true],
     ];
+    if (citApplies) lines.push(['ضريبة الدخل — الحصة الأجنبية (' + SZ.fmtExact(mix.citPct) + '%)', SZ.fmt(mix.cit), false]);
+    lines.push([citApplies ? 'الإجمالي المستحق (زكاة + ضريبة)' : 'الإجمالي المستحق (الزكاة)', SZ.fmt(mix.total), true]);
+    let detail = 'زكاة الشركة كاملة: ' + SZ.fmtExact(z.zakatWhole) + ' ريال &nbsp;|&nbsp; وعاء الزكاة: ' + SZ.fmtExact(z.base) + ' ريال';
+    if (citApplies) detail = 'زكاة الشركة كاملة: ' + SZ.fmtExact(z.zakatWhole) + ' ريال &nbsp;|&nbsp; ضريبة الشركة كاملة: ' + SZ.fmtExact(c.taxWhole)
+      + ' ريال &nbsp;|&nbsp; وعاء الزكاة: ' + SZ.fmtExact(z.base) + ' ريال &nbsp;|&nbsp; الدخل الخاضع: ' + SZ.fmtExact(c.taxable) + ' ريال';
+    detail += '. الأرقام المعروضة هنا مقربة لأعلى (سقف)؛ القيم الدقيقة في جداول الخطوات أعلاه.';
     $('summaryLines').innerHTML = lines.map(([l, v, g]) =>
       '<div class="big' + (g ? ' grand' : '') + '"><span>' + esc(l) + '</span><b>' + v + ' ريال</b></div>').join('')
-      + '<div class="muted" style="color:#cfe0da;margin-top:8px">زكاة الشركة كاملة: ' + SZ.fmtExact(z.zakatWhole) + ' ريال &nbsp;|&nbsp; ضريبة الشركة كاملة: ' + SZ.fmtExact(c.taxWhole)
-      + ' ريال &nbsp;|&nbsp; وعاء الزكاة: ' + SZ.fmtExact(z.base) + ' ريال &nbsp;|&nbsp; الدخل الخاضع: ' + SZ.fmtExact(c.taxable) + ' ريال. الأرقام المعروضة هنا مقربة لأعلى (سقف)؛ القيم الدقيقة في جداول الخطوات أعلاه.</div>';
+      + '<div class="muted" style="color:#cfe0da;margin-top:8px">' + detail + '</div>';
 
     // Deadlines
     const dl = SZ.filingDeadline(inp.yearEnd);
@@ -1339,7 +1424,7 @@ if (typeof document !== 'undefined') (function () {
     }
     if (adv.required) {
       const ye = new Date(inp.yearEnd + 'T12:00:00');
-      const start = new Date(ye); start.setDate(start.getDate() - (inp.days - 1));
+      const start = new Date(inp.yearStart + 'T12:00:00'); // advances run from the entered period start
       const due = m => { const d = new Date(start.getFullYear(), start.getMonth() + m, 1); return new Date(d.getFullYear(), d.getMonth() + 1, 0); };
       dh += '<p>الدفعات المقدمة (م70): 3 دفعات × <b>' + SZ.fmtExact(adv.instalment) + ' ريال</b> (25% من ضريبة السنة السابقة ' + SZ.fmtExact(inp.cit.priorYearTax) + ' − الاستقطاع ' + SZ.fmtExact(inp.cit.priorYearWHT) + ')، مستحقة آخر أيام الأشهر 6 و9 و12 من السنة المالية: '
         + SZ.formatDateAr(due(5)) + '، ' + SZ.formatDateAr(due(8)) + '، ' + SZ.formatDateAr(due(11)) + '.</p>';
@@ -1355,6 +1440,10 @@ if (typeof document !== 'undefined') (function () {
     setText('sum-zakat', 'زكاة الحصة السعودية: ' + SZ.fmt(mix.zakat) + ' ريال');
     setText('sum-cit', 'ضريبة الحصة الأجنبية: ' + SZ.fmt(mix.cit) + ' ريال');
     setText('sum-summary', 'الإجمالي: ' + SZ.fmt(mix.total) + ' ريال');
+
+    // CIT section rule: closed + locked while the company is Saudi-only,
+    // auto-opens when there is a foreign share (mixed or fully foreign).
+    applyCitRule(foreignPct);
 
     window.__lastCalc = { inp, z, c, adv, mix };
   }
@@ -1629,7 +1718,7 @@ if (typeof document !== 'undefined') (function () {
 
   /* ---------- Draft (localStorage only, v1) ---------- */
   const DRAFT_KEY = 'sztax-draft-v1';
-  const ALL_IDS = ['f_yearEnd', 'f_days', 'f_hijriDays', 'f_saudiPct', 'f_foundersPct',
+  const ALL_IDS = ['f_yearStart', 'f_yearEnd', 'f_saudiPct', 'f_foundersPct',
     'z_capital', 'z_reserves', 'z_retained', 'z_losses', 'z_treasury', 'z_distrib', 'z_genprov', 'z_partnerloans',
     'z_ncl_debts', 'z_ncl_eosb', 'z_ncl_dtl', 'z_ncl_contract', 'z_ncl_lease', 'z_ncl_deriv',
     'z_cl', 'z_ca', 'z_nca', 'z_ta', 'z_bookProfit', 'z_nonAccepted',
@@ -1741,7 +1830,7 @@ if (typeof document !== 'undefined') (function () {
   $('btnDraft').addEventListener('click', () => { saveDraft(); alert('تم حفظ المسودة محليًا في هذا المتصفح.'); });
   $('btnClear').addEventListener('click', () => {
     ALL_IDS.forEach(id => setVal(id, 0));
-    setVal('f_yearEnd', '2025-12-31'); setVal('f_days', 365); setVal('f_hijriDays', 354); setVal('f_saudiPct', 100);
+    setVal('f_yearStart', '2025-01-01'); setVal('f_yearEnd', '2025-12-31'); setVal('f_saudiPct', 100);
     document.querySelector('input[name="yearType"][value="gregorian"]').checked = true;
     $('f_listed').checked = false; $('imp_text').value = ''; $('mapArea').innerHTML = ''; $('ignoredBox').innerHTML = '';
     $('fs_text').value = ''; $('fsMapArea').innerHTML = ''; $('fsMissingArea').innerHTML = ''; $('fsMsg').innerHTML = '';
