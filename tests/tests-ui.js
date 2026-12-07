@@ -99,6 +99,29 @@ const { bootApp, $, setInput, click, text, check, summary } = require('./harness
   click(document, '#btn_confirmMap');
   check('Explicit ignore allows confirmation and is listed', (text(document, '#ignoredBox') || '').includes('تم تجاهلها صراحة'), text(document, '#ignoredBox'));
 
+  // ---------- Ownership slider (8 Dec 2026): range input, Saudi right / foreign left ----------
+  console.log('Ownership slider');
+  setInput(window, document, '#f_saudiPct', '100');
+  const slider = document.querySelector('#f_saudiPct');
+  check('Ownership is a range slider (input[type=range]#f_saudiPct)', !!slider && slider.tagName === 'INPUT' && slider.type === 'range', slider && slider.outerHTML.slice(0, 120));
+  check('No number input remains for ownership', !document.querySelector('input[type=number]#f_saudiPct'));
+  check('Slider bounds 0–100 step 1', slider.min === '0' && slider.max === '100' && slider.step === '1', [slider.min, slider.max, slider.step].join('/'));
+  check('Founders-% input stays a manual number input', (document.querySelector('#f_foundersPct') || {}).type === 'number');
+  const track = () => (document.querySelector('#f_saudiPct').style.getPropertyValue('--own-track') || '');
+  check('Default Saudi 100%: end labels 100% / 0%', (text(document, '#ownSaudiPct') || '') === '100%' && (text(document, '#ownForeignPct') || '') === '0%');
+  check('Default: foreign note 0 and track all green (stop at 0%)', (text(document, '#foreignPctLabel') || '') === '0' && track().includes('0 0%'), track());
+  check('Default: CIT locked and summary title zakat-only', document.getElementById('sec-cit').classList.contains('collapsed') && (text(document, '#summaryTitleText') || '').includes('الملخص — الزكاة'));
+  setInput(window, document, '#f_saudiPct', '60');
+  check('Slider 60: end labels 60% / 40% and note 40', (text(document, '#ownSaudiPct') || '') === '60%' && (text(document, '#ownForeignPct') || '') === '40%' && (text(document, '#foreignPctLabel') || '') === '40');
+  check('Slider 60: track split at 40% (foreign share)', track().includes('40%'), track());
+  check('Slider 60: CIT unlocked and summary title zakat + tax', !document.getElementById('sec-cit').classList.contains('collapsed') && (text(document, '#summaryTitleText') || '').includes('زكاة + ضريبة الدخل'));
+  setInput(window, document, '#f_saudiPct', '25');
+  check('Slider 25: end labels 25% / 75% (sum 100)', (text(document, '#ownSaudiPct') || '') === '25%' && (text(document, '#ownForeignPct') || '') === '75%');
+  setInput(window, document, '#f_saudiPct', '0');
+  check('Slider 0: end labels 0% / 100% and track all slate (stop at 100%)', (text(document, '#ownSaudiPct') || '') === '0%' && (text(document, '#ownForeignPct') || '') === '100%' && track().includes('0 100%'), track());
+  check('Slider 0: CIT open (fully foreign) and summary title zakat + tax', !document.getElementById('sec-cit').classList.contains('collapsed') && (text(document, '#summaryTitleText') || '').includes('زكاة + ضريبة الدخل'));
+  setInput(window, document, '#f_saudiPct', '100');
+
   // ---------- Western digits: no Eastern Arabic-Indic digits in visible text ----------
   console.log('Western digits');
   const clone = document.body.cloneNode(true);
