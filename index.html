@@ -136,11 +136,12 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 0b. Input mode ============ -->
 <section class="card noprint" id="sec-import">
-  <h2>٢ — طريقة الإدخال <span class="badge">يدوي أو استيراد</span></h2>
-  <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) وستقترح الحاسبة مطابقة كل حساب لفئة إدخال، وتؤكدها أنت قبل أي حساب.</p>
+  <h2>٢ — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span></h2>
+  <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو PDF أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات م63) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
   <div class="optcards">
     <label class="optcard"><input type="radio" name="inputMode" value="manual" checked> إدخال يدوي <span class="en">Manual entry</span></label>
     <label class="optcard"><input type="radio" name="inputMode" value="import"> استيراد ميزان مراجعة <span class="en">Trial-balance import</span></label>
+    <label class="optcard"><input type="radio" name="inputMode" value="fs"> رفع القوائم المالية <span class="en">Financial-statements upload</span></label>
   </div>
   <div id="importBox" style="display:none">
     <label for="imp_file">ملف ميزان المراجعة — CSV أو Excel (.xlsx) <span class="en">Trial balance file</span></label>
@@ -153,6 +154,22 @@ footer a{color:var(--accent-deep)}
       <a class="btn small secondary" href="sample-trial-balance.csv" download style="text-decoration:none;display:inline-block">تنزيل الميزان التجريبي CSV</a>
     </div>
     <div id="mapArea"></div>
+  </div>
+  <div id="fsBox" style="display:none">
+    <label for="fs_file">ملف القوائم المالية — Excel (.xlsx) أو PDF أو CSV <span class="en">Financial statements file</span></label>
+    <input type="file" id="fs_file" accept=".xlsx,.xls,.pdf,.csv,.txt">
+    <label for="fs_text">أو الصق نص القوائم هنا (عمود البند وعمود المبلغ، أو نص مستخرج من PDF) <span class="en">or paste statement text</span></label>
+    <textarea id="fs_text" style="direction:rtl;text-align:right" placeholder="رأس المال 800,000&#10;أرباح مبقاة 500,000&#10;صافي الربح 400,000"></textarea>
+    <div class="muted">للنص الملصوق: الأرقام بفواصل أو بدون فواصل (مثال: 5,000,000)، والأرقام بين قوسين تعني سالبة. استخراج PDF بأفضل جهد — إن تعذّر التحليل سيُطلب منك الإدخال اليدوي دون تخمين أي رقم.</div>
+    <div class="btnrow">
+      <button class="btn small" id="btn_fs_parse" type="button">تحليل القوائم واقتراح المطابقة</button>
+      <button class="btn small secondary" id="btn_fs_sample" type="button">تعبئة قوائم تجريبية (مثال سالا)</button>
+      <a class="btn small secondary" href="sample-financial-statements.csv" download style="text-decoration:none;display:inline-block">تنزيل القوائم التجريبية CSV</a>
+      <a class="btn small secondary" href="sample-financial-statements.xlsx" download style="text-decoration:none;display:inline-block">تنزيل القوائم التجريبية Excel</a>
+    </div>
+    <div id="fsMapArea"></div>
+    <div id="fsMissingArea"></div>
+    <div id="fsMsg"></div>
   </div>
 </section>
 
@@ -719,10 +736,363 @@ const SZ = (function () {
     return { totals, unmapped, ignored };
   }
 
+  /* ---------- Financial-statements import (ز0ب) ---------- */
+  // FS lines: {caption, amount, section:'bs'|'is'|null, subsection:'assets'|'liabilities'|'equity'|null, suggested}
+  // Unlike a trial balance, FS amounts are positive magnitudes (no debit/credit);
+  // each bucket's sign (+1, or -1 for contra lines like accumulated depreciation)
+  // says how the amount enters its target. kind: 'direct' feeds the calculation,
+  // 'info' is explicitly informational, 'total' is a cross-check total (not counted),
+  // 'ambiguous' needs a manual split (notes-level detail) before calculation.
+  const FS_BUCKETS = {
+    capital:          { label: 'رأس المال', sign: 1, target: 'capital', kind: 'direct' },
+    reserves:         { label: 'احتياطيات', sign: 1, target: 'reserves', kind: 'direct' },
+    retainedEarnings: { label: 'أرباح مبقاة', sign: 1, target: 'retainedEarnings', kind: 'direct' },
+    lossesCf:         { label: 'خسائر متراكمة / مرحلة', sign: 1, target: 'lossesCf', kind: 'direct' },
+    treasuryShares:   { label: 'أسهم خزينة', sign: 1, target: 'treasuryShares', kind: 'direct' },
+    profitsToDistribute: { label: 'أرباح مقرر توزيعها', sign: 1, target: 'profitsToDistribute', kind: 'direct' },
+    partnerLoans:     { label: 'قروض الشركاء الدائنة (م30)', sign: 1, target: 'partnerLoans', kind: 'direct' },
+    generalProvisions:{ label: 'مخصصات عامة', sign: 1, target: 'generalProvisions', kind: 'direct' },
+    eosbProvisions:   { label: 'مخصص نهاية خدمة/إجازات', sign: 1, target: 'ncl.eosbLeave', kind: 'direct' },
+    longTermLoans:    { label: 'قروض طويلة الأجل (التزام غير متداول)', sign: 1, target: 'ncl.debts', kind: 'direct' },
+    nclDebts:         { label: 'ديون غير متداولة أخرى', sign: 1, target: 'ncl.debts', kind: 'direct' },
+    nclDtl:           { label: 'التزام ضريبي مؤجل', sign: 1, target: 'ncl.deferredTax', kind: 'direct' },
+    nclContract:      { label: 'التزامات عقود', sign: 1, target: 'ncl.contract', kind: 'direct' },
+    nclLease:         { label: 'التزامات عقود إيجار', sign: 1, target: 'ncl.lease', kind: 'direct' },
+    nclDeriv:         { label: 'مشتقات سالبة', sign: 1, target: 'ncl.derivatives', kind: 'direct' },
+    currentLiabilities:{ label: 'التزامات متداولة', sign: 1, target: 'currentLiabilities', kind: 'direct' },
+    fixedAssetsNet:   { label: 'صافي أصول ثابتة — مخصومة (م26/4)', sign: 1, target: 'ded.fixed', nca: true, kind: 'direct' },
+    accumDep:         { label: 'مجمع إهلاك (يُخفِّض الأصول الثابتة)', sign: -1, target: 'ded.fixed', nca: true, kind: 'direct' },
+    investSaudi:      { label: 'استثمار في كيان سعودي — مخصوم (م26/1)', sign: 1, target: 'ded.invSa', nca: true, kind: 'direct' },
+    investForeign:    { label: 'استثمار في كيان أجنبي — مخصوم (م26/2)', sign: 1, target: 'ded.invFo', nca: true, kind: 'direct' },
+    investFunds:      { label: 'استثمار في صناديق — مخصوم (م26/3)', sign: 1, target: 'ded.invFunds', nca: true, kind: 'direct' },
+    intangibles:      { label: 'أصول غير ملموسة — مخصومة (م26/5)', sign: 1, target: 'ded.intang', nca: true, kind: 'direct' },
+    materials:        { label: 'مواد غير معدة للبيع — مخصومة (م26/6، متداول)', sign: 1, target: 'ded.materials', ca: true, current: true, kind: 'direct' },
+    finfunds:         { label: 'استثمار في صناديق تمويل مسجلة لدى ZATCA', sign: 1, target: 'ded.finfunds', nca: true, kind: 'direct' },
+    sukuk:            { label: 'صكوك يعاملها مصدرها كرأس مال (م26/8)', sign: 1, target: 'ded.sukuk', nca: true, kind: 'direct' },
+    statdep:          { label: 'ودائع نظامية بلا عائد (م26/9)', sign: 1, target: 'ded.statdep', nca: true, kind: 'direct' },
+    dta:              { label: 'أصول ضريبية مؤجلة (م26/10)', sign: 1, target: 'ded.dta', nca: true, kind: 'direct' },
+    inventory:        { label: 'مخزون للبيع (غير مخصوم)', sign: 1, target: 'ca', kind: 'direct' },
+    currentAssetsOther:{ label: 'نقدية وذمم مدينة وأصول متداولة أخرى (غير مخصومة)', sign: 1, target: 'ca', kind: 'direct' },
+    otherNonCurrent:  { label: 'أصول غير متداولة أخرى (غير مخصومة)', sign: 1, target: 'nca', kind: 'direct' },
+    bookProfit:       { label: 'صافي الربح الدفتري (بعد الزكاة والضريبة)', sign: 1, target: 'bookProfit', kind: 'direct' },
+    taxPaid:          { label: 'زكاة / ضريبة دخل مسددة (تُضاف لضريبة الدخل)', sign: 1, target: 'taxPaid', kind: 'direct' },
+    info:             { label: 'بند معلوماتي — لا يدخل في الحساب', sign: 0, target: 'info', kind: 'info' },
+    fsTotalAssets:    { label: 'إجمالي الأصول — للمراجعة فقط (لا يُحسب)', sign: 0, target: 'fsTotal.totalAssets', kind: 'total' },
+    fsTotalCA:        { label: 'إجمالي الأصول المتداولة — للمراجعة فقط', sign: 0, target: 'fsTotal.totalCA', kind: 'total' },
+    fsTotalNCA:       { label: 'إجمالي الأصول غير المتداولة — للمراجعة فقط', sign: 0, target: 'fsTotal.totalNCA', kind: 'total' },
+    fsTotalCL:        { label: 'إجمالي الالتزامات المتداولة — للمراجعة فقط', sign: 0, target: 'fsTotal.totalCL', kind: 'total' },
+    fsTotalLiab:      { label: 'إجمالي الالتزامات — للمراجعة فقط', sign: 0, target: 'fsTotal.totalLiab', kind: 'total' },
+    fsTotalEquity:    { label: 'إجمالي حقوق الملكية — للمراجعة فقط', sign: 0, target: 'fsTotal.totalEquity', kind: 'total' },
+    fsTotalLE:        { label: 'إجمالي الالتزامات وحقوق الملكية — للمراجعة فقط', sign: 0, target: 'fsTotal.totalLE', kind: 'total' },
+    provisionsTotal:  { label: 'مخصصات (إجمالي) — يحتاج تقسيمًا', sign: 0, target: 'provisionsTotal', kind: 'ambiguous' },
+    investmentsTotal: { label: 'استثمارات (إجمالي) — يحتاج تقسيمًا حسب النوع', sign: 0, target: 'investmentsTotal', kind: 'ambiguous' },
+    nclTotal:         { label: 'التزامات غير متداولة (إجمالي) — يحتاج تقسيمًا حسب النوع', sign: 0, target: 'nclTotal', kind: 'ambiguous' },
+  };
+  const FS_BUCKET_ORDER = Object.keys(FS_BUCKETS);
+
+  function suggestFS(caption, subsection) {
+    const n = String(caption || '').replace(/[\u064B-\u0652\u0670]/g, '').toLowerCase();
+    const has = (...ws) => ws.some(w => n.includes(w));
+    // totals first — longest phrases first ("إجمالي الأصول المتداولة" before "إجمالي الأصول")
+    if (has('إجمالي الأصول غير المتداولة', 'اجمالي الأصول غير المتداولة', 'اجمالي الاصول غير المتداوله', 'مجموع الأصول غير المتداولة', 'total non-current assets')) return 'fsTotalNCA';
+    if (has('إجمالي الأصول المتداولة', 'اجمالي الأصول المتداولة', 'اجمالي الاصول المتداوله', 'مجموع الأصول المتداولة', 'total current assets')) return 'fsTotalCA';
+    if (has('إجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداوله', 'total non-current liabilities')) return 'nclTotal';
+    if (has('إجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداوله', 'total current liabilities')) return 'fsTotalCL';
+    if (has('إجمالي الالتزامات وحقوق الملكية', 'إجمالي المطلوبات وحقوق الملكية', 'اجمالي الالتزامات وحقوق الملكيه', 'total liabilities and equity', 'total liabilities & equity')) return 'fsTotalLE';
+    if (has('إجمالي حقوق الملكية', 'اجمالي حقوق الملكية', 'اجمالي حقوق الملكيه', 'مجموع حقوق الملكية', 'total equity', 'total shareholders')) return 'fsTotalEquity';
+    if (has('إجمالي الأصول', 'اجمالي الأصول', 'اجمالي الاصول', 'مجموع الأصول', 'total assets')) return 'fsTotalAssets';
+    if (has('إجمالي الالتزامات', 'اجمالي الالتزامات', 'مجموع الالتزامات', 'total liabilities')) return 'fsTotalLiab';
+    // bare section headings used as total lines (cross-check only — the user re-maps them if no components exist)
+    if (n.trim() === 'الأصول المتداولة' || n.trim() === 'الاصول المتداولة' || n.trim() === 'الاصول المتداوله') return 'fsTotalCA';
+    if (n.trim() === 'الأصول غير المتداولة' || n.trim() === 'الاصول غير المتداولة' || n.trim() === 'الاصول غير المتداوله') return 'fsTotalNCA';
+    if (n.trim() === 'الالتزامات المتداولة' || n.trim() === 'الالتزامات المتداوله') return 'fsTotalCL';
+    if (n.trim() === 'حقوق الملكية' || n.trim() === 'حقوق الملكيه' || n.trim() === 'حقوق المساهمين') return 'fsTotalEquity';
+    // income statement: profit & tax lines
+    if (has('صافي الربح قبل الزكاة', 'صافي الربح قبل الضريبة', 'صافي الربح قبل الزكاه', 'الربح قبل الزكاة', 'الربح قبل الضريبة', 'profit before zakat', 'profit before tax')) return 'info';
+    if (has('صافي الربح', 'صافي ربح', 'صافي الدخل', 'ربح السنة', 'صافي ربح السنة', 'net profit', 'net income')) return 'bookProfit';
+    if (has('ضريبة الدخل', 'ضريبه الدخل', 'income tax')) return 'taxPaid';
+    if (has('الزكاة', 'الزكاه', 'zakat')) return 'taxPaid';
+    // income-statement informational lines (never enter the calculation)
+    if (has('إيرادات', 'ايرادات', 'مبيعات', 'revenue', 'sales')) return 'info';
+    if (has('تكلفة المبيعات', 'تكلفة الإيرادات', 'تكلفه المبيعات', 'cost of sales', 'cost of revenue')) return 'info';
+    if (has('مجمل الربح', 'مجمل ربح', 'gross profit')) return 'info';
+    if (has('الربح التشغيلي', 'ربح العمليات', 'ربح التشغيل', 'operating profit')) return 'info';
+    if (has('مصروفات بيع', 'مصروفات تسويق', 'مصروفات عمومية', 'مصروفات إدارية', 'مصاريف عمومية', 'مصاريف إدارية', 'selling expenses', 'administrative expenses', 'general and administrative')) return 'info';
+    // ambiguous totals that need a split (notes-level detail)
+    if (has('مخصصات') && !has('نهاية', 'إجاز', 'اجاز', 'ديون مشكوك', 'ديون معدومة')) return 'provisionsTotal';
+    if (has('استثمارات') && !has('سعودي', 'أجنبي', 'صناديق', 'صندوق')) return 'investmentsTotal';
+    if (has('استثمار') && !has('سعودي', 'أجنبي', 'صناديق', 'صندوق')) return 'investmentsTotal';
+    // balance-sheet vocabulary (same keywords as the trial-balance mapper)
+    if (has('أسهم خزينة', 'اسهم خزينة')) return 'treasuryShares';
+    if (has('رأس المال', 'راس المال', 'رأسمال', 'share capital')) return 'capital';
+    if (has('أرباح مقرر توزيعها', 'أرباح موزعة', 'أرباح مقترح توزيعها', 'توزيعات مقترحة', 'dividends payable', 'profits to distribute')) return 'profitsToDistribute';
+    if (has('أرباح مبقاة', 'ارباح مبقاة', 'أرباح محتجزة', 'ارباح محتجزة', 'أرباح مرحلة', 'ارباح مرحلة', 'retained earnings')) return 'retainedEarnings';
+    if (has('خسائر متراكمة', 'خسائر مرحلة', 'خسائر مدورة', 'accumulated losses')) return 'lossesCf';
+    if (has('مجمع إهلاك', 'مجمع اهلاك', 'إهلاك متراكم', 'اهلاك متراكم', 'accumulated depreciation')) return 'accumDep';
+    if (has('قروض الشركاء', 'قرض شريك', 'قروض شركاء', 'partner loans')) return 'partnerLoans';
+    if (has('نهاية الخدمة', 'نهايه الخدمه', 'مكافأة نهاية', 'مكافاه نهايه', 'end of service')) return 'eosbProvisions';
+    if (has('مخصص') && has('إجاز', 'اجاز')) return 'eosbProvisions';
+    if (has('مخصص ديون', 'مخصص الديون')) return 'generalProvisions';
+    if (has('مخصص')) return 'generalProvisions';
+    if (has('احتياطي', 'احتياطيات', 'reserves')) return 'reserves';
+    // loans: in a FS the subsection decides the side — a loan under liabilities is owed, under assets is given
+    if (has('قرض', 'قروض', 'تمويل', 'loan')) {
+      if (subsection === 'assets') return has('طويل', 'طويلة', 'طويله', 'long-term', 'non-current') ? 'otherNonCurrent' : 'currentAssetsOther';
+      if (has('طويل', 'طويلة', 'طويله', 'long-term', 'non-current')) return 'longTermLoans';
+      return 'currentLiabilities';
+    }
+    if (has('التزام ضريبي مؤجل', 'ضريبة مؤجلة', 'deferred tax liab')) return 'nclDtl';
+    if (has('التزامات عقود', 'contract liab')) return 'nclContract';
+    if (has('التزامات إيجار', 'التزامات عقود إيجار', 'lease liab')) return 'nclLease';
+    if (has('مشتقات', 'derivatives')) return 'nclDeriv';
+    if (has('التزامات غير متداولة', 'التزامات غير متداوله', 'non-current liabilities')) return 'nclTotal';
+    if (has('التزامات متداولة', 'التزامات متداوله', 'دائنون', 'موردون', 'ذمم دائنة', 'ذمم دائنه', 'مستحقات', 'current liabilities', 'trade payables', 'accounts payable')) return 'currentLiabilities';
+    if (has('استثمار') && has('سعودي', 'سعودية', 'سعوديه', 'داخل المملكة', 'داخل المملكه')) return 'investSaudi';
+    if (has('استثمار') && has('أجنبي', 'اجنبي', 'خارج المملكة', 'خارج المملكه', 'خارجية', 'خارجيه')) return 'investForeign';
+    if (has('استثمار') && has('صناديق', 'صندوق')) return 'investFunds';
+    if (has('صناديق تمويل', 'صندوق تمويل')) return 'finfunds';
+    if (has('صكوك', 'سندات', 'sukuk')) return 'sukuk';
+    if (has('ودائع نظامية', 'ودائع نظاميه', 'statutory deposit')) return 'statdep';
+    if (has('أصول ضريبية مؤجلة', 'اصول ضريبية مؤجلة', 'deferred tax asset')) return 'dta';
+    if (has('أصول غير ملموسة', 'اصول غير ملموسة', 'اصول غير ملموسه', 'شهرة', 'شهره', 'براءات', 'intangible')) return 'intangibles';
+    if (has('مواد غير معدة للبيع', 'مواد غير معده للبيع', 'خامات', 'raw materials')) return 'materials';
+    if (has('عقارات وآلات', 'ممتلكات ومعدات', 'ممتلكات وآلات', 'أصول ثابتة', 'اصول ثابتة', 'اصول ثابته', 'أثاث', 'معدات', 'مباني', 'سيارات', 'آلات', 'الات', 'property, plant', 'ppe')) return 'fixedAssetsNet';
+    if (has('مخزون', 'بضاعة', 'بضاعه', 'مستودع', 'inventory')) return 'inventory';
+    if (has('نقدية', 'نقديه', 'نقد وما في حكمه', 'صندوق', 'بنك', 'بنوك', 'عملاء', 'ذمم مدينة', 'ذمم مدينه', 'أرصدة مدينة', 'ارصده مدينه', 'cash', 'trade receivables', 'accounts receivable')) return 'currentAssetsOther';
+    if (has('أصول متداولة', 'اصول متداولة', 'اصول متداوله', 'current assets')) return 'currentAssetsOther';
+    if (has('أصول غير متداولة', 'اصول غير متداولة', 'اصول غير متداوله', 'non-current assets')) return 'otherNonCurrent';
+    return null; // unmapped — shown for review, never silently counted or dropped
+  }
+
+  // Amount cell: (1,234) means negative (parentheses = loss/credit in FS), Arabic digits, commas
+  function parseFSAmount(s) {
+    if (s == null) return null;
+    let t = String(s).trim();
+    if (t === '' || t === '—' || t === '-') return null;
+    let neg = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+    t = t.replace(/[,\s٬]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const n = Number(t);
+    if (!isFinite(n)) return null;
+    return neg ? -Math.abs(n) : n;
+  }
+
+  // rows: array of arrays (first row may be a header). Returns {lines, errors, fsTotals}
+  function parseFSRows(rows) {
+    const errors = [];
+    if (!rows || rows.length === 0) return { lines: [], errors: ['لا توجد صفوف'], fsTotals: {} };
+    let start = 0, col = { caption: 0, amount: 1 };
+    const head = rows[0].map(c => String(c || ''));
+    const headJoined = head.join(' ');
+    if (/بيان|بند|caption|item|description/i.test(headJoined)) {
+      start = 1;
+      const find = (...res) => { for (let i = 0; i < head.length; i++) if (res.some(r => r.test(head[i]))) return i; return -1; };
+      const ci = find(/بيان|بند|اسم|name|caption|item/i); if (ci >= 0) col.caption = ci;
+      let ai = find(/المبلغ|رصيد|amount|balance/i);
+      if (ai < 0) { for (let i = 0; i < head.length; i++) if (i !== col.caption && /^\s*\d{4}\s*$/.test(head[i])) { ai = i; break; } }
+      if (ai >= 0) col.amount = ai;
+    }
+    const lines = [];
+    const fsTotals = {};
+    let section = null, subsection = null;
+    for (let r = start; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || row.every(c => String(c || '').trim() === '')) continue;
+      const caption = String(row[col.caption] || '').trim();
+      if (!caption) continue;
+      // thousands separators split across CSV cells: "800,000" -> ["800","000"]
+      let amtStr = String(row[col.amount] || '');
+      for (let k = col.amount + 1; k < row.length; k++) {
+        const c = String(row[k] || '').trim();
+        if (/^\d{3}$/.test(c)) amtStr += c; else break;
+      }
+      const amt = parseFSAmount(amtStr);
+      if (amt === null) {
+        // heading row (no amount): switch section/subsection, not a line
+        const h = caption.replace(/[\u064B-\u0652\u0670]/g, '');
+        if (/قائمة المركز المالي|المركز المالي|الميزانية العمومية|statement of financial position|balance sheet/i.test(h)) { section = 'bs'; subsection = null; continue; }
+        if (/قائمة الدخل|قائمة الربح أو الخسارة|قائمة الأرباح|income statement|profit or loss/i.test(h)) { section = 'is'; subsection = null; continue; }
+        if (section === 'bs') {
+          if (/^الأصول غير المتداولة|^الأصول/.test(h)) { subsection = 'assets'; continue; }
+          if (/^الالتزامات غير المتداولة|^الالتزامات/.test(h)) { subsection = 'liabilities'; continue; }
+          if (/^حقوق الملكية|^حقوق المساهمين/.test(h)) { subsection = 'equity'; continue; }
+        }
+        continue; // other amount-less rows are ignored (notes, units, "بالريال السعودي"...)
+      }
+      const suggested = suggestFS(caption, subsection);
+      if (suggested && suggested.indexOf('fsTotal') === 0) {
+        const kind = suggested.slice(7); // 'Assets' | 'CA' | 'NCA' | 'CL' | 'Liab' | 'Equity' | 'LE'
+        fsTotals['total' + kind] = (fsTotals['total' + kind] || 0) + amt;
+      }
+      lines.push({ caption, amount: amt, section, subsection, suggested });
+    }
+    // balance check: total assets vs total liabilities + equity (when both are given)
+    const ta = fsTotals.totalAssets, tle = fsTotals.totalLE;
+    if (ta != null && tle != null && Math.abs(ta - tle) > 0.01) {
+      errors.push('القوائم غير متوازنة: إجمالي الأصول ' + fmtExact(ta) + ' ≠ إجمالي الالتزامات وحقوق الملكية ' + fmtExact(tle) + ' — راجع الأرقام قبل الحساب.');
+    }
+    return { lines, errors, fsTotals };
+  }
+
+  // Pasted text / PDF-extracted text: "caption ... amount" per line; (1,234) = negative.
+  // Numbers must use commas or no separator (5,000,000); space-separated thousands are not supported.
+  // CSV-shaped input (a "البند,المبلغ" header or "caption,amount" rows) is parsed as CSV instead.
+  function parseFSText(text) {
+    const rawLines = String(text || '').split(/\r?\n/).filter(l => l.trim() !== '');
+    const firstCells = rawLines.length ? parseCSVLine(rawLines[0]) : [];
+    if (firstCells.length >= 2 && !/\d/.test(firstCells[0])) return parseFSRows(rawLines.map(parseCSVLine));
+    const rows = [];
+    const lines = String(text || '').split(/\r?\n/);
+    let pendingCaption = null;
+    lines.forEach(raw => {
+      const line = String(raw || '').trim();
+      if (!line) return;
+      const m = line.match(/^(.*?)[\s:؛]*(\(?-?[\d٠-٩][\d٠-٩,٬]*\)?)\s*$/);
+      if (m) {
+        const caption = m[1].trim();
+        const amt = parseFSAmount(m[2]);
+        if (amt === null) return;
+        if (caption) {
+          if (pendingCaption) { rows.push([pendingCaption, '']); pendingCaption = null; }
+          rows.push([caption, String(amt)]);
+        } else if (pendingCaption) {
+          rows.push([pendingCaption, String(amt)]); pendingCaption = null;
+        }
+        // an orphan amount with no caption is dropped — it cannot be attributed to any line
+      } else {
+        if (pendingCaption) rows.push([pendingCaption, '']);
+        pendingCaption = line;
+      }
+    });
+    if (pendingCaption) rows.push([pendingCaption, '']);
+    return parseFSRows(rows);
+  }
+
+  // mapping: {lineIndex: bucketId | 'ignore'} — every line must be mapped or explicitly ignored
+  function applyFSMapping(lines, mapping) {
+    const totals = { equity: {}, ncl: {}, deducted: [], currentLiabilities: 0, currentAssets: 0, nonCurrentAssets: 0, bookProfit: 0, taxPaid: 0 };
+    const fsTotals = {}, ambiguous = [], unmapped = [], ignored = [], info = [];
+    const byTarget = {};
+    const add = (target, v) => { byTarget[target] = (byTarget[target] || 0) + v; };
+    (lines || []).forEach((ln, i) => {
+      const m = mapping[i];
+      if (m === 'ignore') { ignored.push(ln); return; }
+      const b = FS_BUCKETS[m];
+      if (!b) { unmapped.push(ln); return; }
+      if (b.kind === 'info') { info.push(ln); return; }
+      if (b.kind === 'total') { fsTotals[b.target.slice(8)] = (fsTotals[b.target.slice(8)] || 0) + ln.amount; return; }
+      if (b.kind === 'ambiguous') { ambiguous.push({ bucket: m, label: b.label, amount: ln.amount, caption: ln.caption }); return; }
+      add(b.target, b.sign * ln.amount);
+    });
+    const eq = {}, ncl = {}, ded = [];
+    Object.keys(byTarget).forEach(t => {
+      const v = byTarget[t];
+      if (t === 'capital') eq.capital = v;
+      else if (t === 'reserves') eq.reserves = v;
+      else if (t === 'retainedEarnings') eq.retainedEarnings = v;
+      else if (t === 'lossesCf') eq.lossesCf = v;
+      else if (t === 'treasuryShares') eq.treasuryShares = v;
+      else if (t === 'generalProvisions') eq.generalProvisions = v;
+      else if (t === 'profitsToDistribute') eq.profitsToDistribute = v;
+      else if (t === 'partnerLoans') eq.partnerLoans = v;
+      else if (t === 'ncl.eosbLeave') ncl.eosbLeave = v;
+      else if (t === 'ncl.debts') ncl.debts = v;
+      else if (t === 'ncl.deferredTax') ncl.deferredTax = v;
+      else if (t === 'ncl.contract') ncl.contract = v;
+      else if (t === 'ncl.lease') ncl.lease = v;
+      else if (t === 'ncl.derivatives') ncl.derivatives = v;
+      else if (t === 'currentLiabilities') totals.currentLiabilities = v;
+      else if (t === 'ca') totals.currentAssets += v;
+      else if (t === 'nca') totals.nonCurrentAssets += v;
+      else if (t === 'bookProfit') totals.bookProfit = v;
+      else if (t === 'taxPaid') totals.taxPaid = v;
+      else if (t.startsWith('ded.')) {
+        const key = t.slice(4);
+        const bucket = Object.values(FS_BUCKETS).find(x => x.target === t);
+        if (bucket && bucket.nca) totals.nonCurrentAssets += v;
+        if (bucket && bucket.ca) totals.currentAssets += v;
+        ded.push({ key, label: bucket ? bucket.label : key, amount: v, current: !!(bucket && bucket.current) });
+      }
+    });
+    totals.equity = eq; totals.ncl = ncl; totals.deducted = ded;
+    return { totals, fsTotals, ambiguous, unmapped, ignored, info };
+  }
+
+  // Split targets for ambiguous totals (notes-level detail). 'otherNCL' has no single
+  // form field — the user distributes it over the four NCL fields in the form after confirming.
+  const FS_SPLITS = {
+    provisionsTotal: [
+      { key: 'generalProvisions', label: 'مخصصات عامة (حقوق ملكية — م24)', target: 'equity.generalProvisions' },
+      { key: 'eosbLeave', label: 'مخصص نهاية خدمة وإجازات (التزام غير متداول)', target: 'ncl.eosbLeave' },
+    ],
+    investmentsTotal: [
+      { key: 'invSa', label: 'استثمار في كيان داخل المملكة (م26/1)', target: 'ded.invSa' },
+      { key: 'invFo', label: 'استثمار في كيان خارج المملكة (م26/2)', target: 'ded.invFo' },
+      { key: 'invFunds', label: 'استثمار في صناديق (م26/3)', target: 'ded.invFunds' },
+    ],
+    nclTotal: [
+      { key: 'debts', label: 'ديون غير متداولة', target: 'ncl.debts' },
+      { key: 'eosbLeave', label: 'مخصص نهاية خدمة وإجازات', target: 'ncl.eosbLeave' },
+      { key: 'otherNCL', label: 'أخرى (ضريبي مؤجل / عقود / إيجار / مشتقات) — وزّعها في النموذج يدويًا بعد التأكيد', target: null },
+    ],
+  };
+  // Missing items that gate FS completion. severity 'blocking' must be resolved in the
+  // missing panel before any FS value enters the calculation; 'review' items are listed
+  // for manual completion and never block by themselves.
+  function fsMissing(applied) {
+    const missing = [];
+    const t = applied.totals || {};
+    // An ambiguous total is NOT missing when the FS also lists its components and they
+    // already sum to the total (the total line is then redundant, not a gap).
+    const compSum = bucket => {
+      if (bucket === 'provisionsTotal') return num((t.equity || {}).generalProvisions) + num((t.ncl || {}).eosbLeave);
+      if (bucket === 'investmentsTotal') return sum((t.deducted || []).filter(d => ['invSa', 'invFo', 'invFunds'].includes(d.key)).map(d => d.amount));
+      if (bucket === 'nclTotal') return sum(Object.values(t.ncl || {}).map(num));
+      return 0;
+    };
+    (applied.ambiguous || []).forEach(a => {
+      if (Math.abs(compSum(a.bucket) - num(a.amount)) <= 0.01) return; // covered by components
+      missing.push({ key: 'split:' + a.bucket, label: '«' + a.caption + '» (' + fmtExact(a.amount) + ' ريال) يحتاج تقسيمًا — فصّله أدناه', amount: a.amount, severity: 'blocking', kind: 'split', splitTargets: FS_SPLITS[a.bucket] || [] });
+    });
+    const hasBS = Object.keys(t.equity || {}).length || Object.keys(t.ncl || {}).length
+      || t.currentLiabilities || t.currentAssets || t.nonCurrentAssets || (t.deducted || []).length;
+    if (!hasBS) missing.push({ key: 'balanceSheet', label: 'لا توجد بنود قائمة مركز مالي في الملف المرفوع — ارفع قائمة المركز المالي أو أدخل بنودها يدويًا في النموذج', severity: 'blocking', kind: 'message' });
+    if (!t.bookProfit) missing.push({ key: 'bookProfit', label: 'صافي الربح الدفتري — غير موجود في القوائم المرفوعة', severity: 'blocking', kind: 'value' });
+    missing.push({ key: 'nonAccepted', label: 'المصروفات غير المقبولة (م62/63) — تفصيلها في الإيضاحات فقط، أدخلها أو أكّد أنها صفر', severity: 'review', kind: 'value' });
+    missing.push({ key: 'citAddbacks', label: 'إضافات ضريبة الدخل (ترفيه، رواتب شركاء، غرامات، مخصصات مكوَّنة) + الإهلاك الضريبي (مجموعات م17) — أكملها في نموذج الضريبة أدناه يدويًا', severity: 'review', kind: 'review' });
+    // hints: a total exists but its aggregate was not filled from components
+    const ft = applied.fsTotals || {};
+    if (!t.currentLiabilities && ft.totalCL) missing.push({ key: 'hint:totalCL', label: 'إجمالي الالتزامات المتداولة موجود في القوائم (' + fmtExact(ft.totalCL) + ' ريال) لكن لم يُطابَق — أعد مطابقة سطر الإجمالي من الجدول إن لم تكن مكوناته موجودة', severity: 'review', kind: 'hint' });
+    if (!t.currentAssets && ft.totalCA) missing.push({ key: 'hint:totalCA', label: 'إجمالي الأصول المتداولة موجود في القوائم (' + fmtExact(ft.totalCA) + ' ريال) لكن لم يُطابَق — أعد مطابقة سطر الإجمالي من الجدول إن لم تكن مكوناته موجودة', severity: 'review', kind: 'hint' });
+    if (!t.nonCurrentAssets && ft.totalNCA) missing.push({ key: 'hint:totalNCA', label: 'إجمالي الأصول غير المتداولة موجود في القوائم (' + fmtExact(ft.totalNCA) + ' ريال) لكن لم يُطابَق — أعد مطابقة سطر الإجمالي من الجدول إن لم تكن مكوناته موجودة', severity: 'review', kind: 'hint' });
+    return missing;
+  }
+  // values: { 'split:<bucket>': {splitKey: amount, ...}, 'bookProfit': number, 'nonAccepted': number }
+  // Returns {ready, remaining:[keys]} — only 'blocking' items can keep it from being ready.
+  function fsResolveMissing(missing, values) {
+    const remaining = [];
+    (missing || []).forEach(m => {
+      if (m.severity !== 'blocking') return;
+      if (m.kind === 'split') {
+        const v = (values || {})[m.key] || {};
+        const s = Object.values(v).reduce((a, x) => a + num(x), 0);
+        if (Math.abs(s - num(m.amount)) > 0.01) remaining.push(m.key);
+      } else if (m.kind === 'value') {
+        const v = (values || {})[m.key];
+        if (v === undefined || v === null || v === '' || !isFinite(Number(v))) remaining.push(m.key);
+      } else {
+        remaining.push(m.key); // 'message' items can only be resolved by uploading the missing statement
+      }
+    });
+    return { ready: remaining.length === 0, remaining };
+  }
+
   return { num, fmt, fmtExact, fmtPct, zakatRate, calcZakat, DEP_POOLS, calcDepreciationPool,
     calcDepreciation, calcLoanCap, calcLossRelief, calcCIT, calcAdvances, calcMixed,
     filingDeadline, formatDateAr, BUCKETS, BUCKET_ORDER, suggestBucket, parseCSVLine,
-    parseNumCell, parseTrialBalance, parseTrialBalanceCSV, applyMapping };
+    parseNumCell, parseTrialBalance, parseTrialBalanceCSV, applyMapping,
+    FS_BUCKETS, FS_BUCKET_ORDER, FS_SPLITS, suggestFS, parseFSAmount, parseFSRows, parseFSText,
+    applyFSMapping, fsMissing, fsResolveMissing };
 })();
 if (typeof window !== 'undefined') window.SZ = SZ;
 
@@ -758,6 +1128,41 @@ if (typeof document !== 'undefined') (function () {
     '302,استثمار في شركة سعودية,400000,0',
     '303,قرض طويل الأجل لغير شريك,100000,0',
     '304,نقدية وذمم مدينة ومخزون,1000000,0',
+  ].join('\n');
+
+  const SAMPLE_FS = [
+    'البند,المبلغ',
+    'قائمة المركز المالي,',
+    'الأصول المتداولة,',
+    'نقدية وما في حكمها,600000',
+    'ذمم مدينة تجارية,250000',
+    'مخزون,150000',
+    'إجمالي الأصول المتداولة,1000000',
+    'الأصول غير المتداولة,',
+    'عقارات وآلات ومعدات (صافي),1500000',
+    'استثمار في شركة سعودية,400000',
+    'قرض طويل الأجل لغير شريك,100000',
+    'إجمالي الأصول غير المتداولة,2000000',
+    'إجمالي الأصول,3000000',
+    'الالتزامات المتداولة,',
+    'ذمم دائنة تجارية,900000',
+    'إجمالي الالتزامات المتداولة,900000',
+    'الالتزامات غير المتداولة,',
+    'قروض بنكية طويلة الأجل,600000',
+    'مخصص نهاية الخدمة,200000',
+    'إجمالي الالتزامات غير المتداولة,800000',
+    'حقوق الملكية,',
+    'رأس المال,800000',
+    'أرباح مبقاة,500000',
+    'إجمالي حقوق الملكية,1300000',
+    'إجمالي الالتزامات وحقوق الملكية,3000000',
+    'قائمة الدخل,',
+    'الإيرادات,5000000',
+    'تكلفة المبيعات,(4500000)',
+    'مجمل الربح,500000',
+    'مصروفات عمومية وإدارية,(100000)',
+    'صافي الربح,400000',
+    'الزكاة,50000',
   ].join('\n');
 
   function yearType() {
@@ -945,6 +1350,174 @@ if (typeof document !== 'undefined') (function () {
     renderMapping();
   }
 
+  /* ---------- Financial statements: parse + mapping + missing panel ---------- */
+  let fsLines = null, fsErrors = [], fsApplied = null, fsMissingList = [];
+  function fsBucketOptions(selected) {
+    let h = '<option value="">— غير مطابقة (للمراجعة) —</option>';
+    SZ.FS_BUCKET_ORDER.forEach(k => {
+      h += '<option value="' + k + '"' + (selected === k ? ' selected' : '') + '>' + esc(SZ.FS_BUCKETS[k].label) + '</option>';
+    });
+    h += '<option value="ignore"' + (selected === 'ignore' ? ' selected' : '') + '>— تجاهل صراحةً (لا يُحسب) —</option>';
+    return h;
+  }
+  function renderFSMapping() {
+    const area = $('fsMapArea');
+    if (!fsLines) { area.innerHTML = ''; return; }
+    let h = '';
+    if (fsErrors.length) h += '<div class="callout danger">' + fsErrors.map(esc).join('<br>') + '</div>';
+    h += '<p class="hint">راجع المطابقة المقترحة وصححها قبل الحساب. كل بند يجب أن يُطابَق لفئة أو يُتجاهل <b>صراحةً</b> — لا شيء يُحسب أو يُسقط بصمت. بنود «إجمالي» للمراجعة فقط ولا تدخل الحساب إلا إذا أعدت مطابقتها بنفسك (مثلًا عندما تكون مكوناتها غير موجودة في القوائم).</p>';
+    h += '<table class="map"><thead><tr><th>البند</th><th class="num">المبلغ (ريال)</th><th>الفئة المقترحة</th></tr></thead><tbody>';
+    fsLines.forEach((ln, i) => {
+      const unmapped = !ln.suggested;
+      const isTotal = ln.suggested && (ln.suggested.indexOf('fsTotal') === 0 || ln.suggested === 'nclTotal');
+      h += '<tr' + (unmapped ? ' style="background:#fdf6ec"' : '') + '><td>' + esc(ln.caption)
+        + (ln.section === 'is' ? ' <span class="badge">قائمة الدخل</span>' : ln.section === 'bs' ? ' <span class="badge">مركز مالي</span>' : '')
+        + (unmapped ? ' <span class="badge">غير مطابقة</span>' : '')
+        + (isTotal ? ' <span class="badge">إجمالي</span>' : '') + '</td>'
+        + '<td class="num" style="direction:ltr">' + SZ.fmtExact(ln.amount) + '</td>'
+        + '<td><select data-fs-idx="' + i + '">' + fsBucketOptions(ln.suggested) + '</select></td></tr>';
+    });
+    h += '</tbody></table><div class="btnrow"><button class="btn" id="btn_fs_confirmMap" type="button">تأكيد المطابقة ومراجعة النواقص</button></div><div id="fsMapMsg"></div>';
+    area.innerHTML = h;
+    $('btn_fs_confirmMap').addEventListener('click', confirmFSMapping);
+  }
+  function confirmFSMapping() {
+    const mapping = {};
+    let pending = [];
+    fsLines.forEach((ln, i) => {
+      const sel = document.querySelector('select[data-fs-idx="' + i + '"]');
+      const v = sel ? sel.value : '';
+      if (!v) pending.push(ln);
+      else mapping[i] = v;
+    });
+    const msg = $('fsMapMsg');
+    if (pending.length) {
+      msg.innerHTML = '<div class="callout danger">لا يمكن التأكيد — البنود التالية بلا مطابقة ولا تجاهل صريح: ' + pending.map(a => esc(a.caption)).join('، ') + '. اختر فئة لكل منها أو «تجاهل صراحةً».</div>';
+      return;
+    }
+    fsApplied = SZ.applyFSMapping(fsLines, mapping);
+    fsMissingList = SZ.fsMissing(fsApplied);
+    renderFSMissing();
+  }
+  function renderFSMissing() {
+    const area = $('fsMissingArea');
+    const blocking = fsMissingList.filter(m => m.severity === 'blocking');
+    const review = fsMissingList.filter(m => m.severity !== 'blocking');
+    let h = '<h3>النواقص — استكمال قبل الحساب</h3>';
+    h += '<p class="hint">القوائم المالية لا تُظهر تفصيل الإيضاحات. البنود أدناه لا تدخل الحساب حتى تستكملها — لا شيء يُفترض أو يُحسب بصمت.</p>';
+    blocking.forEach(m => {
+      h += '<div class="callout warn"><b>' + esc(m.label) + '</b>';
+      if (m.kind === 'split') {
+        h += '<div class="grid">';
+        m.splitTargets.forEach(t => {
+          h += '<div><label>' + esc(t.label) + '</label><input type="number" data-fs-split="' + esc(m.key) + '|' + esc(t.key) + '" value="" min="0" placeholder="0"></div>';
+        });
+        h += '</div><div class="muted">مجموع التقسيم يجب أن يساوي ' + SZ.fmtExact(m.amount) + ' ريال.</div>';
+      } else if (m.kind === 'value') {
+        h += '<div><label>القيمة (ريال)</label><input type="number" data-fs-value="' + esc(m.key) + '" value="" placeholder="0"></div>';
+      } else {
+        h += '<div class="muted">لا يمكن استكمال هذا البند من هنا — ارفع قائمة المركز المالي أو أدخل بنودها يدويًا في النموذج أدناه.</div>';
+      }
+      h += '</div>';
+    });
+    review.forEach(m => {
+      if (m.kind === 'value' && m.key === 'nonAccepted') {
+        h += '<div class="callout info"><b>' + esc(m.label) + '</b><div><label>المصروفات غير المقبولة (ريال) — 0 إن لم توجد</label><input type="number" data-fs-value="nonAccepted" value="0" min="0"></div></div>';
+      } else {
+        h += '<div class="callout info">' + esc(m.label) + '</div>';
+      }
+    });
+    const hasMessageBlocking = blocking.some(m => m.kind === 'message');
+    h += '<div class="btnrow"><button class="btn" id="btn_fs_confirmMissing" type="button"' + (hasMessageBlocking ? ' disabled' : '') + '>تأكيد الاستكمال وتعبئة المدخلات</button></div><div id="fsMissingMsg"></div>';
+    area.innerHTML = h;
+    const btn = $('btn_fs_confirmMissing');
+    if (btn) btn.addEventListener('click', confirmFSMissing);
+  }
+  function confirmFSMissing() {
+    const values = {};
+    document.querySelectorAll('[data-fs-split]').forEach(el => {
+      const parts = el.getAttribute('data-fs-split').split('|');
+      values[parts[0]] = values[parts[0]] || {};
+      values[parts[0]][parts[1]] = el.value === '' ? 0 : SZ.num(el.value);
+    });
+    document.querySelectorAll('[data-fs-value]').forEach(el => {
+      values[el.getAttribute('data-fs-value')] = el.value;
+    });
+    const res = SZ.fsResolveMissing(fsMissingList, values);
+    const msg = $('fsMissingMsg');
+    if (!res.ready) {
+      msg.innerHTML = '<div class="callout danger">لم يكتمل الاستكمال — راجع البنود التالية: ' + res.remaining.map(esc).join('، ') + '. التقسيم يجب أن يساوي إجمالي البند، والقيم المطلوبة يجب إدخالها (حتى لو صفر).</div>';
+      return;
+    }
+    fillFromFS(fsApplied.totals, values);
+    $('ignoredBox').innerHTML = fsApplied.ignored.length
+      ? '<div class="callout warn">بنود تم تجاهلها صراحةً عند الاستيراد (لم تدخل الحساب): ' + fsApplied.ignored.map(a => esc(a.caption) + ' (' + SZ.fmtExact(a.amount) + ')').join('، ') + '.</div>'
+      : '';
+    $('fsMsg').innerHTML = '<div class="callout info">تمت تعبئة مدخلات الزكاة من القوائم المالية. أكمل إضافات ضريبة الدخل والإهلاك الضريبي يدويًا في النموذج أدناه إن لزم، ثم راجع النتيجة.</div>';
+    document.querySelector('input[name="inputMode"][value="manual"]').checked = true;
+    render();
+  }
+  function fillFromFS(t, values) {
+    // shared zakat inputs first (same fill as the trial-balance import)
+    fillFromImport(t);
+    const ncl = t.ncl || {}, eq = t.equity || {};
+    setVal('z_ncl_dtl', ncl.deferredTax || 0);
+    setVal('z_ncl_contract', ncl.contract || 0);
+    setVal('z_ncl_lease', ncl.lease || 0);
+    setVal('z_ncl_deriv', ncl.derivatives || 0);
+    setVal('z_distrib', eq.profitsToDistribute || 0);
+    setVal('z_partnerloans', eq.partnerLoans || 0);
+    setVal('z_bookProfit', t.bookProfit || 0);
+    setVal('c_taxpaid', t.taxPaid || 0);
+    const v = values || {};
+    if (v['split:provisionsTotal']) {
+      setVal('z_genprov', SZ.num(v['split:provisionsTotal'].generalProvisions));
+      setVal('z_ncl_eosb', SZ.num(v['split:provisionsTotal'].eosbLeave));
+    }
+    if (v['split:investmentsTotal']) {
+      setVal('d_invSa', SZ.num(v['split:investmentsTotal'].invSa));
+      setVal('d_invFo', SZ.num(v['split:investmentsTotal'].invFo));
+      setVal('d_invFunds', SZ.num(v['split:investmentsTotal'].invFunds));
+    }
+    if (v['split:nclTotal']) {
+      setVal('z_ncl_debts', SZ.num(v['split:nclTotal'].debts));
+      setVal('z_ncl_eosb', SZ.num(v['split:nclTotal'].eosbLeave));
+      // otherNCL has no single field — the user distributes it over the four NCL fields in the form (noted in the panel)
+    }
+    if (v.bookProfit !== undefined && v.bookProfit !== '') setVal('z_bookProfit', SZ.num(v.bookProfit));
+    if (v.nonAccepted !== undefined && v.nonAccepted !== '') setVal('z_nonAccepted', SZ.num(v.nonAccepted));
+  }
+  function parseFSFromText(text) {
+    const res = SZ.parseFSText(text);
+    fsLines = res.lines; fsErrors = res.errors;
+    if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">لم تُقرأ أي بنود من النص. تأكد من صيغة القوائم (عمود البند وعمود المبلغ، أو سطور «البند المبلغ»).</div>'; return; }
+    renderFSMapping();
+  }
+  function parseFSFromRows(rows) {
+    const res = SZ.parseFSRows(rows);
+    fsLines = res.lines; fsErrors = res.errors;
+    if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">لم تُقرأ أي بنود من الملف.</div>'; return; }
+    renderFSMapping();
+  }
+  let pdfJsPromise = null;
+  function loadPdfJs() {
+    if (pdfJsPromise) return pdfJsPromise;
+    pdfJsPromise = new Promise((resolve, reject) => {
+      if (typeof window.pdfjsLib !== 'undefined') { resolve(window.pdfjsLib); return; }
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = () => {
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        } catch (e) { reject(e); }
+      };
+      s.onerror = () => reject(new Error('تعذر تحميل مكتبة PDF من CDN — تحقق من الاتصال بالإنترنت'));
+      document.head.appendChild(s);
+    });
+    return pdfJsPromise;
+  }
+
   /* ---------- Export ---------- */
   function exportCSV() {
     const r = window.__lastCalc; if (!r) return;
@@ -1004,10 +1577,59 @@ if (typeof document !== 'undefined') (function () {
   document.addEventListener('input', e => { if (e.target.matches('input,select,textarea')) render(); });
   document.addEventListener('change', e => { if (e.target.matches('input,select')) render(); });
   document.querySelectorAll('input[name="inputMode"]').forEach(r => r.addEventListener('change', () => {
-    $('importBox').style.display = document.querySelector('input[name="inputMode"]:checked').value === 'import' ? '' : 'none';
+    const v = document.querySelector('input[name="inputMode"]:checked').value;
+    $('importBox').style.display = v === 'import' ? '' : 'none';
+    $('fsBox').style.display = v === 'fs' ? '' : 'none';
   }));
   $('btn_parse').addEventListener('click', () => parseFromText($('imp_text').value));
   $('btn_sample').addEventListener('click', () => { $('imp_text').value = SAMPLE_CSV; parseFromText(SAMPLE_CSV); });
+  $('btn_fs_parse').addEventListener('click', () => parseFSFromText($('fs_text').value));
+  $('btn_fs_sample').addEventListener('click', () => { $('fs_text').value = SAMPLE_FS; parseFSFromText(SAMPLE_FS); });
+  $('fs_file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    if (/\.pdf$/i.test(f.name)) {
+      reader.onload = ev => {
+        loadPdfJs().then(pdfjs => pdfjs.getDocument({ data: new Uint8Array(ev.target.result) }).promise)
+          .then(async pdf => {
+            let text = '';
+            for (let p = 1; p <= pdf.numPages; p++) {
+              const page = await pdf.getPage(p);
+              const tc = await page.getTextContent();
+              const rowsByY = {};
+              tc.items.forEach(it => {
+                const y = Math.round(it.transform[5]);
+                (rowsByY[y] = rowsByY[y] || []).push(it);
+              });
+              Object.keys(rowsByY).sort((a, b) => b - a).forEach(y => {
+                const line = rowsByY[y].sort((a, b) => a.transform[4] - b.transform[4]).map(it => it.str).join(' ').trim();
+                if (line) text += line + '\n';
+              });
+            }
+            if (!text.trim()) throw new Error('لم يُستخرج أي نص من الملف');
+            const res = SZ.parseFSText(text);
+            fsLines = res.lines; fsErrors = res.errors;
+            if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">تعذّر استخراج أرقام موثوقة من ملف PDF — قد يكون الملف ممسوحًا ضوئيًا أو بتنسيق غير مدعوم. أدخل القيم يدويًا أو ارفع نسخة Excel/CSV.</div>'; return; }
+            renderFSMapping();
+          })
+          .catch(err => { $('fsMapArea').innerHTML = '<div class="callout danger">تعذّر قراءة ملف PDF: ' + esc(err.message || err) + ' — جرّب نسخة Excel/CSV أو الإدخال اليدوي.</div>'; });
+      };
+      reader.readAsArrayBuffer(f);
+    } else if (/\.xlsx?$/i.test(f.name)) {
+      reader.onload = ev => {
+        try {
+          if (typeof XLSX === 'undefined') { $('fsMapArea').innerHTML = '<div class="callout danger">تعذر تحميل مكتبة Excel (تحتاج اتصالًا بالإنترنت لـ CDN). حوّل الملف إلى CSV وأعد المحاولة.</div>'; return; }
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+          parseFSFromRows(rows);
+        } catch (err) { $('fsMapArea').innerHTML = '<div class="callout danger">خطأ في قراءة ملف Excel: ' + esc(err.message) + '</div>'; }
+      };
+      reader.readAsArrayBuffer(f);
+    } else {
+      reader.onload = ev => { $('fs_text').value = ev.target.result; parseFSFromText(ev.target.result); };
+      reader.readAsText(f);
+    }
+  });
   $('imp_file').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     const reader = new FileReader();
@@ -1037,7 +1659,8 @@ if (typeof document !== 'undefined') (function () {
     setVal('f_yearEnd', '2025-12-31'); setVal('f_days', 365); setVal('f_hijriDays', 354); setVal('f_saudiPct', 100);
     document.querySelector('input[name="yearType"][value="gregorian"]').checked = true;
     $('f_listed').checked = false; $('imp_text').value = ''; $('mapArea').innerHTML = ''; $('ignoredBox').innerHTML = '';
-    tbAccounts = null;
+    $('fs_text').value = ''; $('fsMapArea').innerHTML = ''; $('fsMissingArea').innerHTML = ''; $('fsMsg').innerHTML = '';
+    tbAccounts = null; fsLines = null; fsApplied = null; fsMissingList = [];
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     render();
   });
