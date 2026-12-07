@@ -26,6 +26,7 @@ const { bootApp, $, setInput, click, text, check, summary } = require('./harness
   check('Default: no whole-company tax fragment', !hero().includes('ضريبة الشركة كاملة'), hero());
   check('Default: no taxable-income fragment', !hero().includes('الدخل الخاضع'), hero());
   check('Default: total is zakat-only', hero().includes('الإجمالي المستحق (الزكاة)'), hero());
+  check('Default: zero inputs show 0, not -0', !hero().includes('-0'), hero());
   check('Default: summary title is zakat-only', title().includes('الملخص — الزكاة'), title());
   setInput(window, document, '#f_saudiPct', '60');
   check('Mixed 60/40: CIT share line appears', hero().includes('ضريبة الدخل — الحصة الأجنبية'), hero());
