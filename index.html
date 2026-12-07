@@ -68,12 +68,28 @@ table.map{width:100%;border-collapse:collapse;font-size:13.5px}
 table.map td,table.map th{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 table.map select{padding:7px 8px;font-size:13.5px}
 .badge{display:inline-block;background:var(--accent-soft);color:var(--accent-deep);border-radius:8px;padding:1px 9px;font-size:12px;font-weight:800}
+/* Collapsible sections: the header stays, the body hides. State persists in localStorage. */
+.sec-toggle{background:none;border:none;cursor:pointer;font:inherit;color:inherit;padding:0;margin-inline-end:4px;vertical-align:middle}
+.sec-toggle .chev{display:inline-block;font-size:15px}
+.sec-sum{display:none;font-size:13px;font-weight:400;color:var(--sub)}
+.hero .sec-sum{color:#cfe0da}
+section.collapsed .sec-sum{display:inline}
+section.card.collapsed > :not(h2){display:none}
+#sec-summary.collapsed .hero > :not(h2){display:none}
+#sec-summary.collapsed > .card{display:none}
+.coll-panel .panel-head{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:14px}
+.coll-panel.collapsed > .panel-body{display:none}
 footer{color:var(--sub);font-size:12.5px;text-align:center;margin-top:20px}
 footer a{color:var(--accent-deep)}
 @media print{
   body{background:#fff}
   .noprint{display:none !important}
   .card,.hero{box-shadow:none;break-inside:avoid}
+  .sec-toggle{display:none !important}
+  section.card.collapsed > :not(h2){display:block}
+  #sec-summary.collapsed .hero > :not(h2){display:block}
+  #sec-summary.collapsed > .card{display:block}
+  .coll-panel.collapsed > .panel-body{display:block}
 }
 </style>
 </head>
@@ -92,7 +108,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 0. Company basics ============ -->
 <section class="card" id="sec-basics">
-  <h2>١ — بيانات الشركة والسنة المالية</h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-basics" aria-expanded="true" aria-controls="sec-basics" title="طي/فتح القسم"><span class="chev">▾</span></button>١ — بيانات الشركة والسنة المالية <span class="sec-sum" id="sum-basics"></span></h2>
   <p class="hint">Company &amp; fiscal year — الملكية تُقاس في نهاية السنة المالية (م13/4 من لائحة الزكاة).</p>
   <div class="grid">
     <div>
@@ -136,7 +152,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 0b. Input mode ============ -->
 <section class="card noprint" id="sec-import">
-  <h2>٢ — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-import" aria-expanded="true" aria-controls="sec-import" title="طي/فتح القسم"><span class="chev">▾</span></button>٢ — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span> <span class="sec-sum" id="sum-import"></span></h2>
   <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو PDF أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات م63) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
   <div class="optcards">
     <label class="optcard"><input type="radio" name="inputMode" value="manual" checked> إدخال يدوي <span class="en">Manual entry</span></label>
@@ -175,7 +191,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 1. Zakat engine ============ -->
 <section class="card" id="sec-zakat">
-  <h2>٣ — محرك الزكاة <span class="en">Zakat engine — Arts. 21–28</span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-zakat" aria-expanded="true" aria-controls="sec-zakat" title="طي/فتح القسم"><span class="chev">▾</span></button>٣ — محرك الزكاة <span class="en">Zakat engine — Arts. 21–28</span> <span class="sec-sum" id="sum-zakat"></span></h2>
   <p class="hint">جميع البنود بقيم نهاية السنة المالية (م17). المبالغ بالريال السعودي.</p>
 
   <h3>حقوق الملكية وما في حكمها <span class="en">Equity &amp; equivalents — Art. 23(1)</span></h3>
@@ -252,7 +268,7 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 2. CIT engine ============ -->
 <section class="card" id="sec-cit">
-  <h2>٤ — محرك ضريبة الدخل <span class="en">Income tax engine — 20%, Arts. 6–21</span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-cit" aria-expanded="true" aria-controls="sec-cit" title="طي/فتح القسم"><span class="chev">▾</span></button>٤ — محرك ضريبة الدخل <span class="en">Income tax engine — 20%, Arts. 6–21</span> <span class="sec-sum" id="sum-cit"></span></h2>
   <p class="hint">نقطة البداية صافي الربح الدفتري نفسه أعلاه، ثم التعديلات. الزكاة المدفوعة <b>غير قابلة للخصم</b> لضريبة الدخل — وإذا ظهر سطر زكاة في التسوية يُوسم «يُضاف / غير قابل للخصم».</p>
 
   <h3>إضافات غير قابلة للخصم <span class="en">Non-deductible add-backs — Arts. 10, 13</span></h3>
@@ -308,7 +324,7 @@ footer a{color:var(--accent-deep)}
 <!-- ============ 3. Summary ============ -->
 <section id="sec-summary">
   <div class="hero" id="summaryHero">
-    <h2>الملخص — زكاة + ضريبة الدخل <span class="en">Summary</span></h2>
+    <h2><button type="button" class="sec-toggle" data-collapse="sec-summary" aria-expanded="true" aria-controls="sec-summary" title="طي/فتح القسم"><span class="chev">▾</span></button>الملخص — زكاة + ضريبة الدخل <span class="en">Summary</span> <span class="sec-sum" id="sum-summary"></span></h2>
     <div id="summaryLines"></div>
   </div>
   <div class="card">
@@ -1102,6 +1118,61 @@ if (typeof document !== 'undefined') (function () {
   const val = id => { const el = $(id); return el ? SZ.num(el.value) : 0; };
   const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+
+  /* ---------- Collapsible sections (state persists in localStorage) ---------- */
+  const SECTION_IDS = ['sec-basics', 'sec-import', 'sec-zakat', 'sec-cit', 'sec-summary'];
+  const COLLAPSE_KEY = 'sztax-collapsed-v1';
+  const panelState = {}; // in-memory collapsed state for import panels (they don't survive reload anyway)
+  function setToggleVisual(btn, collapsed) {
+    if (!btn) return;
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    const ch = btn.querySelector('.chev'); if (ch) ch.textContent = collapsed ? '◂' : '▾';
+  }
+  function toggleSection(id) {
+    const sec = $(id); if (!sec) return;
+    const collapsed = sec.classList.toggle('collapsed');
+    setToggleVisual(sec.querySelector('[data-collapse="' + id + '"]'), collapsed);
+    saveCollapsed();
+  }
+  function saveCollapsed() {
+    try {
+      const ids = SECTION_IDS.filter(id => { const s = $(id); return s && s.classList.contains('collapsed'); });
+      localStorage.setItem(COLLAPSE_KEY, JSON.stringify(ids));
+    } catch (e) { /* storage unavailable — collapse state is optional */ }
+  }
+  function loadCollapsed() {
+    try {
+      const raw = localStorage.getItem(COLLAPSE_KEY);
+      if (!raw) return;
+      JSON.parse(raw).forEach(id => {
+        const sec = $(id); if (!sec) return;
+        sec.classList.add('collapsed');
+        setToggleVisual(sec.querySelector('[data-collapse="' + id + '"]'), true);
+      });
+    } catch (e) { /* bad stored value — start expanded */ }
+  }
+  // One header + open body tag for a collapsible import panel; panelClose() ends it.
+  function panelHead(id, title) {
+    const collapsed = !!panelState[id];
+    return '<div class="coll-panel' + (collapsed ? ' collapsed' : '') + '" data-panel="' + id + '">'
+      + '<div class="panel-head"><button type="button" class="sec-toggle" data-panel-toggle="' + id + '" aria-expanded="' + (!collapsed) + '"><span class="chev">' + (collapsed ? '◂' : '▾') + '</span></button><b>' + esc(title) + '</b></div>'
+      + '<div class="panel-body">';
+  }
+  function panelClose() { return '</div></div>'; }
+  document.addEventListener('click', e => {
+    const secBtn = e.target.closest('[data-collapse]');
+    if (secBtn) { toggleSection(secBtn.getAttribute('data-collapse')); return; }
+    const pBtn = e.target.closest('[data-panel-toggle]');
+    if (pBtn) {
+      const id = pBtn.getAttribute('data-panel-toggle');
+      const panel = pBtn.closest('.coll-panel');
+      if (!panel) return;
+      const collapsed = panel.classList.toggle('collapsed');
+      panelState[id] = collapsed;
+      setToggleVisual(pBtn, collapsed);
+    }
+  });
 
   const DED_FIELDS = [
     ['d_fixed', 'fixed', 'صافي الأصول الثابتة للاستخدام (م26/4)', false],
@@ -1277,6 +1348,14 @@ if (typeof document !== 'undefined') (function () {
     }
     $('deadlineBox').innerHTML = dh;
 
+    // Collapsed-section summaries (shown in the header while a section is folded)
+    setText('sum-basics', 'المعدل: ' + (rate * 100).toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + '%');
+    const modeEl = document.querySelector('input[name="inputMode"]:checked');
+    setText('sum-import', 'الوضع: ' + (modeEl ? ({ manual: 'إدخال يدوي', import: 'استيراد ميزان مراجعة', fs: 'رفع القوائم المالية' }[modeEl.value] || '') : ''));
+    setText('sum-zakat', 'زكاة الحصة السعودية: ' + SZ.fmt(mix.zakat) + ' ريال');
+    setText('sum-cit', 'ضريبة الحصة الأجنبية: ' + SZ.fmt(mix.cit) + ' ريال');
+    setText('sum-summary', 'الإجمالي: ' + SZ.fmt(mix.total) + ' ريال');
+
     window.__lastCalc = { inp, z, c, adv, mix };
   }
 
@@ -1296,6 +1375,7 @@ if (typeof document !== 'undefined') (function () {
     let h = '';
     if (tbErrors.length) h += '<div class="callout danger">' + tbErrors.map(esc).join('<br>') + '</div>';
     h += '<p class="hint">راجع المطابقة المقترحة وصححها قبل الحساب. كل حساب يجب أن يُطابَق لفئة أو يُتجاهل <b>صراحةً</b> — لا شيء يُحسب أو يُسقط بصمت. الرصيد موجب = مدين.</p>';
+    h += panelHead('tb-map', 'جدول المطابقة — ' + tbAccounts.length + ' حساب');
     h += '<table class="map"><thead><tr><th>الحساب</th><th class="num">الرصيد</th><th>الفئة المقترحة</th></tr></thead><tbody>';
     tbAccounts.forEach((a, i) => {
       const unmapped = !a.suggested;
@@ -1304,7 +1384,7 @@ if (typeof document !== 'undefined') (function () {
         + '<td class="num" style="direction:ltr">' + SZ.fmtExact(a.balance) + '</td>'
         + '<td><select data-map-idx="' + i + '">' + bucketOptions(a.suggested) + '</select></td></tr>';
     });
-    h += '</tbody></table><div class="btnrow"><button class="btn" id="btn_confirmMap" type="button">تأكيد المطابقة وتعبئة المدخلات</button></div><div id="mapMsg"></div>';
+    h += '</tbody></table>' + panelClose() + '<div class="btnrow"><button class="btn" id="btn_confirmMap" type="button">تأكيد المطابقة وتعبئة المدخلات</button></div><div id="mapMsg"></div>';
     area.innerHTML = h;
     $('btn_confirmMap').addEventListener('click', confirmMapping);
   }
@@ -1366,6 +1446,7 @@ if (typeof document !== 'undefined') (function () {
     let h = '';
     if (fsErrors.length) h += '<div class="callout danger">' + fsErrors.map(esc).join('<br>') + '</div>';
     h += '<p class="hint">راجع المطابقة المقترحة وصححها قبل الحساب. كل بند يجب أن يُطابَق لفئة أو يُتجاهل <b>صراحةً</b> — لا شيء يُحسب أو يُسقط بصمت. بنود «إجمالي» للمراجعة فقط ولا تدخل الحساب إلا إذا أعدت مطابقتها بنفسك (مثلًا عندما تكون مكوناتها غير موجودة في القوائم).</p>';
+    h += panelHead('fs-map', 'جدول المطابقة — ' + fsLines.length + ' بند');
     h += '<table class="map"><thead><tr><th>البند</th><th class="num">المبلغ (ريال)</th><th>الفئة المقترحة</th></tr></thead><tbody>';
     fsLines.forEach((ln, i) => {
       const unmapped = !ln.suggested;
@@ -1377,7 +1458,7 @@ if (typeof document !== 'undefined') (function () {
         + '<td class="num" style="direction:ltr">' + SZ.fmtExact(ln.amount) + '</td>'
         + '<td><select data-fs-idx="' + i + '">' + fsBucketOptions(ln.suggested) + '</select></td></tr>';
     });
-    h += '</tbody></table><div class="btnrow"><button class="btn" id="btn_fs_confirmMap" type="button">تأكيد المطابقة ومراجعة النواقص</button></div><div id="fsMapMsg"></div>';
+    h += '</tbody></table>' + panelClose() + '<div class="btnrow"><button class="btn" id="btn_fs_confirmMap" type="button">تأكيد المطابقة ومراجعة النواقص</button></div><div id="fsMapMsg"></div>';
     area.innerHTML = h;
     $('btn_fs_confirmMap').addEventListener('click', confirmFSMapping);
   }
@@ -1405,6 +1486,7 @@ if (typeof document !== 'undefined') (function () {
     const review = fsMissingList.filter(m => m.severity !== 'blocking');
     let h = '<h3>النواقص — استكمال قبل الحساب</h3>';
     h += '<p class="hint">القوائم المالية لا تُظهر تفصيل الإيضاحات. البنود أدناه لا تدخل الحساب حتى تستكملها — لا شيء يُفترض أو يُحسب بصمت.</p>';
+    if (blocking.length) h += panelHead('fs-missing-blocking', 'بنود ملزمة — ' + blocking.length + ' (يجب استكمالها قبل الحساب)');
     blocking.forEach(m => {
       h += '<div class="callout warn"><b>' + esc(m.label) + '</b>';
       if (m.kind === 'split') {
@@ -1420,6 +1502,8 @@ if (typeof document !== 'undefined') (function () {
       }
       h += '</div>';
     });
+    if (blocking.length) h += panelClose();
+    if (review.length) h += panelHead('fs-missing-review', 'بنود للمراجعة — ' + review.length);
     review.forEach(m => {
       if (m.kind === 'value' && m.key === 'nonAccepted') {
         h += '<div class="callout info"><b>' + esc(m.label) + '</b><div><label>المصروفات غير المقبولة (ريال) — 0 إن لم توجد</label><input type="number" data-fs-value="nonAccepted" value="0" min="0"></div></div>';
@@ -1427,6 +1511,7 @@ if (typeof document !== 'undefined') (function () {
         h += '<div class="callout info">' + esc(m.label) + '</div>';
       }
     });
+    if (review.length) h += panelClose();
     const hasMessageBlocking = blocking.some(m => m.kind === 'message');
     h += '<div class="btnrow"><button class="btn" id="btn_fs_confirmMissing" type="button"' + (hasMessageBlocking ? ' disabled' : '') + '>تأكيد الاستكمال وتعبئة المدخلات</button></div><div id="fsMissingMsg"></div>';
     area.innerHTML = h;
@@ -1666,6 +1751,7 @@ if (typeof document !== 'undefined') (function () {
   });
 
   loadDraft();
+  loadCollapsed();
   render();
 })();
 </script>
