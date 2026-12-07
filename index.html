@@ -95,6 +95,10 @@ section.collapsed .sec-sum{display:inline}
 section.card.collapsed > :not(h2){display:none}
 #sec-summary.collapsed .hero > :not(h2){display:none}
 #sec-summary.collapsed > .card{display:none}
+/* Hidden-by-rule sections (8 Dec 2026): the whole engine section is removed
+   from view when it does not apply at all (CIT for a Saudi-only company,
+   zakat for a fully foreign one). !important so no print rule can reveal it. */
+.sec-hidden{display:none !important}
 .coll-panel .panel-head{display:flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:14px}
 .coll-panel.collapsed > .panel-body{display:none}
 .sub-sum{display:none;font-size:12.5px;font-weight:400;color:var(--sub)}
@@ -1233,7 +1237,6 @@ if (typeof document !== 'undefined') (function () {
     const ch = btn.querySelector('.chev'); if (ch) ch.textContent = collapsed ? '◂' : '▾';
   }
   function toggleCollapse(id) {
-    if (id === 'sec-cit' && citLocked) return; // CIT section is locked while the company is Saudi-only
     const el = $(id); if (!el) return;
     const collapsed = el.classList.toggle('collapsed');
     setToggleVisual(el.querySelector('[data-collapse="' + id + '"]'), collapsed);
@@ -1259,32 +1262,32 @@ if (typeof document !== 'undefined') (function () {
       ['sec-basics', 'sec-import'].forEach(id => { const s = $(id); if (s) s.classList.remove('collapsed'); });
     } catch (e) { /* bad stored value — start expanded */ }
   }
-  // CIT section rule (Mohamed, 7 Dec 2026): the income-tax section stays closed
-  // unless the company has a foreign share — CIT applies only to the foreign
-  // share, so a 100% Saudi company has no CIT at all. The rule runs on every
-  // render, so it overrides any saved collapse state for sec-cit.
-  const CIT_NOTE = 'ضريبة الدخل لا تنطبق — الشركة سعودية بالكامل (الحصة الأجنبية 0%)';
-  let citLocked = false; // true while the CIT section is forced closed (Saudi-only)
-  function applyCitRule(foreignPct) {
-    const sec = $('sec-cit'); if (!sec) return;
-    const btn = sec.querySelector('[data-collapse="sec-cit"]');
-    foreignPct = Math.min(100, Math.max(0, foreignPct || 0));
-    if (foreignPct <= 0) {
-      if (!sec.classList.contains('collapsed')) { sec.classList.add('collapsed'); setToggleVisual(btn, true); saveCollapsed(); }
-      if (btn) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = 'ضريبة الدخل لا تنطبق على شركة سعودية بالكامل'; }
-      citLocked = true;
-      setText('sum-cit', CIT_NOTE);
-    } else {
-      if (btn) { btn.disabled = false; btn.removeAttribute('aria-disabled'); btn.title = 'طي/فتح القسم'; }
-      if (citLocked) { // the lock was the only reason it was closed — open it now
-        citLocked = false;
+  // Section visibility rules (Mohamed, 8 Dec 2026): an engine section is
+  // hidden ENTIRELY while it does not apply at all — the income-tax engine
+  // for a Saudi-only company (foreign share 0%), the zakat engine for a fully
+  // foreign company (Saudi share 0%). A hidden section stays hidden in print
+  // (.sec-hidden is display:none !important). When a section reappears it is
+  // expanded — the rule was the only reason it was closed; a manual collapse
+  // while the section is visible is respected. Runs on every render, so it
+  // overrides any saved collapse state for the hidden section.
+  function setSectionVisible(id, show) {
+    const sec = $(id); if (!sec) return;
+    const btn = sec.querySelector('[data-collapse="' + id + '"]');
+    if (show) {
+      if (sec.classList.contains('sec-hidden')) {
+        sec.classList.remove('sec-hidden');
         sec.classList.remove('collapsed');
         setToggleVisual(btn, false);
         saveCollapsed();
       }
-      // otherwise leave the manual collapsed/expanded state alone; sum-cit keeps
-      // the foreign-tax figure set by render()
+    } else {
+      sec.classList.add('sec-hidden');
     }
+  }
+  function applySectionVisibility(saudiPct) {
+    saudiPct = Math.min(100, Math.max(0, SZ.num(saudiPct) || 0));
+    setSectionVisible('sec-cit', 100 - saudiPct > 0);
+    setSectionVisible('sec-zakat', saudiPct > 0);
   }
   // One header + open body tag for a collapsible import panel; panelClose() ends it.
   function panelHead(id, title) {
@@ -1472,7 +1475,7 @@ if (typeof document !== 'undefined') (function () {
       $('summaryLines').innerHTML = '<div class="callout danger">لا يمكن الحساب — تاريخ نهاية الفترة قبل تاريخ البداية. صحّح التواريخ أعلاه.</div>';
       $('zakatSteps').innerHTML = ''; $('citSteps').innerHTML = ''; $('deadlineBox').innerHTML = '';
       window.__lastCalc = null;
-      applyCitRule(foreignPct);
+      applySectionVisibility(inp.saudiPct);
       return;
     }
     $('dateErr').style.display = 'none';
@@ -1504,29 +1507,39 @@ if (typeof document !== 'undefined') (function () {
     $('citSteps').innerHTML = ch;
 
     // Summary hero (display: ceiled integers, zakaty convention)
-    // CIT lines appear only when CIT applies (foreign share > 0 — Mohamed,
-    // 7 Dec 2026): a Saudi-only company sees zakat only, and the total is
-    // labelled as zakat alone so it never promises a tax that does not apply.
+    // Each line appears only when its tax applies (Mohamed, 7 Dec 2026 for
+    // CIT, 8 Dec 2026 for zakat): a Saudi-only company sees zakat only, a
+    // fully foreign company sees income tax only, and the total is labelled
+    // for what actually applies so it never promises a tax that does not apply.
     const citApplies = foreignPct > 0;
-    $('summaryTitleText').textContent = citApplies ? 'الملخص — زكاة + ضريبة الدخل' : 'الملخص — الزكاة';
-    const lines = [
-      ['الزكاة — الحصة السعودية/الخليجية (' + SZ.fmtExact(mix.zakatPct) + '%)', SZ.fmt(mix.zakat), false],
-    ];
+    const zakatApplies = inp.saudiPct > 0;
+    $('summaryTitleText').textContent = !zakatApplies ? 'الملخص — ضريبة الدخل'
+      : (citApplies ? 'الملخص — زكاة + ضريبة الدخل' : 'الملخص — الزكاة');
+    const lines = [];
+    if (zakatApplies) lines.push(['الزكاة — الحصة السعودية/الخليجية (' + SZ.fmtExact(mix.zakatPct) + '%)', SZ.fmt(mix.zakat), false]);
     if (citApplies) lines.push(['ضريبة الدخل — الحصة الأجنبية (' + SZ.fmtExact(mix.citPct) + '%)', SZ.fmt(mix.cit), false]);
-    lines.push([citApplies ? 'الإجمالي المستحق (زكاة + ضريبة)' : 'الإجمالي المستحق (الزكاة)', SZ.fmt(mix.total), true]);
-    let detail = 'زكاة الشركة كاملة: ' + SZ.fmtExact(z.zakatWhole) + ' ريال &nbsp;|&nbsp; وعاء الزكاة: ' + SZ.fmtExact(z.base) + ' ريال';
-    if (citApplies) detail = 'زكاة الشركة كاملة: ' + SZ.fmtExact(z.zakatWhole) + ' ريال &nbsp;|&nbsp; ضريبة الشركة كاملة: ' + SZ.fmtExact(c.taxWhole)
-      + ' ريال &nbsp;|&nbsp; وعاء الزكاة: ' + SZ.fmtExact(z.base) + ' ريال &nbsp;|&nbsp; الدخل الخاضع: ' + SZ.fmtExact(c.taxable) + ' ريال';
+    lines.push([!zakatApplies ? 'الإجمالي المستحق (ضريبة الدخل)' : (citApplies ? 'الإجمالي المستحق (زكاة + ضريبة)' : 'الإجمالي المستحق (الزكاة)'), SZ.fmt(mix.total), true]);
+    let detail;
+    if (!zakatApplies) {
+      detail = 'ضريبة الشركة كاملة: ' + SZ.fmtExact(c.taxWhole) + ' ريال &nbsp;|&nbsp; الدخل الخاضع: ' + SZ.fmtExact(c.taxable) + ' ريال';
+    } else {
+      detail = 'زكاة الشركة كاملة: ' + SZ.fmtExact(z.zakatWhole) + ' ريال &nbsp;|&nbsp; وعاء الزكاة: ' + SZ.fmtExact(z.base) + ' ريال';
+      if (citApplies) detail = 'زكاة الشركة كاملة: ' + SZ.fmtExact(z.zakatWhole) + ' ريال &nbsp;|&nbsp; ضريبة الشركة كاملة: ' + SZ.fmtExact(c.taxWhole)
+        + ' ريال &nbsp;|&nbsp; وعاء الزكاة: ' + SZ.fmtExact(z.base) + ' ريال &nbsp;|&nbsp; الدخل الخاضع: ' + SZ.fmtExact(c.taxable) + ' ريال';
+    }
     detail += '. الأرقام المعروضة هنا مقربة لأعلى (سقف)؛ القيم الدقيقة في جداول الخطوات أعلاه.';
     $('summaryLines').innerHTML = lines.map(([l, v, g]) =>
       '<div class="big' + (g ? ' grand' : '') + '"><span>' + esc(l) + '</span><b>' + v + ' ريال</b></div>').join('')
       + '<div class="muted" style="color:#cfe0da;margin-top:8px">' + detail + '</div>';
 
-    // Deadlines
+    // Deadlines — the filing line names only the taxes that apply: for a fully
+    // foreign company there is no zakat deadline line (8 Dec 2026).
     const dl = SZ.filingDeadline(inp.yearEnd);
     let dh = '';
     if (dl) {
-      dh += '<p>موعد تقديم الإقرار وسداد الزكاة والضريبة: <b>' + SZ.formatDateAr(dl) + '</b> (نهاية السنة + 120 يومًا — مادة رقم (102) للزكاة، مادة رقم (60) فقرة (ب) ومادة رقم (69) للضريبة).</p>';
+      dh += zakatApplies
+        ? '<p>موعد تقديم الإقرار وسداد الزكاة والضريبة: <b>' + SZ.formatDateAr(dl) + '</b> (نهاية السنة + 120 يومًا — مادة رقم (102) للزكاة، مادة رقم (60) فقرة (ب) ومادة رقم (69) للضريبة).</p>'
+        : '<p>موعد تقديم الإقرار وسداد الضريبة: <b>' + SZ.formatDateAr(dl) + '</b> (نهاية السنة + 120 يومًا — مادة رقم (60) فقرة (ب) ومادة رقم (69) للضريبة).</p>';
     }
     if (adv.required) {
       const ye = new Date(inp.yearEnd + 'T12:00:00');
@@ -1564,9 +1577,9 @@ if (typeof document !== 'undefined') (function () {
     setText('sum-sub-c-steps', 'ضريبة الشركة كاملة: ' + SZ.fmt(c.taxWhole) + ' ريال');
     setText('sum-sub-s-deadline', dl ? 'الموعد: ' + SZ.formatDateAr(dl) : '—');
 
-    // CIT section rule: closed + locked while the company is Saudi-only,
-    // auto-opens when there is a foreign share (mixed or fully foreign).
-    applyCitRule(foreignPct);
+    // Section visibility: the CIT engine is hidden entirely for a Saudi-only
+    // company and the zakat engine entirely for a fully foreign one (8 Dec 2026).
+    applySectionVisibility(inp.saudiPct);
 
     window.__lastCalc = { inp, z, c, adv, mix };
   }
