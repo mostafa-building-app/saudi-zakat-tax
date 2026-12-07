@@ -115,7 +115,7 @@ footer a{color:var(--accent-deep)}
 <!-- ============ 0. Company basics ============ -->
 <section class="card" id="sec-basics">
   <h2>1 — بيانات الشركة والسنة المالية <span class="sec-sum" id="sum-basics"></span></h2>
-  <p class="hint">Company &amp; fiscal year — الملكية تُقاس في نهاية السنة المالية (م13/4 من لائحة الزكاة).</p>
+  <p class="hint">Company &amp; fiscal year — الملكية تُقاس في نهاية السنة المالية (مادة رقم (13) فقرة (4) من لائحة الزكاة).</p>
   <div class="grid">
     <div>
       <label for="f_yearStart">بداية الفترة المالية <span class="en">Fiscal year start</span></label>
@@ -165,7 +165,7 @@ footer a{color:var(--accent-deep)}
 <!-- ============ 0b. Input mode ============ -->
 <section class="card noprint" id="sec-import">
   <h2>2 — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span> <span class="sec-sum" id="sum-import"></span></h2>
-  <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات م63) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
+  <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات مادة رقم (63)) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
   <div class="optcards">
     <label class="optcard"><input type="radio" name="inputMode" value="manual" checked> إدخال يدوي <span class="en">Manual entry</span></label>
     <label class="optcard"><input type="radio" name="inputMode" value="import"> استيراد ميزان مراجعة <span class="en">Trial-balance import</span></label>
@@ -203,25 +203,25 @@ footer a{color:var(--accent-deep)}
 
 <!-- ============ 1. Zakat engine ============ -->
 <section class="card" id="sec-zakat">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-zakat" aria-expanded="true" aria-controls="sec-zakat" title="طي/فتح القسم"><span class="chev">▾</span></button>3 — محرك الزكاة <span class="en">Zakat engine — Arts. 21–28</span> <span class="sec-sum" id="sum-zakat"></span></h2>
-  <p class="hint">جميع البنود بقيم نهاية السنة المالية (م17). المبالغ بالريال السعودي.</p>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-zakat" aria-expanded="true" aria-controls="sec-zakat" title="طي/فتح القسم"><span class="chev">▾</span></button>3 — محرك الزكاة <span class="en">Zakat engine — Articles 21–28</span> <span class="sec-sum" id="sum-zakat"></span></h2>
+  <p class="hint">جميع البنود بقيم نهاية السنة المالية (مادة رقم (17)). المبالغ بالريال السعودي.</p>
 
   <div class="sub-group" id="sub-z-eq">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-eq" aria-expanded="true" aria-controls="sub-z-eq" title="طي/فتح المجموعة"><span class="chev">▾</span></button>حقوق الملكية وما في حكمها <span class="en">Equity &amp; equivalents — Art. 23(1)</span> <span class="sub-sum" id="sum-sub-z-eq"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-eq" aria-expanded="true" aria-controls="sub-z-eq" title="طي/فتح المجموعة"><span class="chev">▾</span></button>حقوق الملكية وما في حكمها <span class="en">Equity &amp; equivalents — Article 23(1)</span> <span class="sub-sum" id="sum-sub-z-eq"></span></h3>
   <div class="grid">
     <div><label for="z_capital">رأس المال <span class="en">Share capital</span></label><input type="number" id="z_capital" value="0" min="0"></div>
     <div><label for="z_reserves">الاحتياطيات <span class="en">Reserves</span></label><input type="number" id="z_reserves" value="0" min="0"></div>
     <div><label for="z_retained">الأرباح المبقاة <span class="en">Retained earnings</span></label><input type="number" id="z_retained" value="0" min="0"></div>
-    <div><label for="z_losses">الخسائر المرحلة (تُخفِّض حقوق الملكية — م39) <span class="en">Losses carried forward</span></label><input type="number" id="z_losses" value="0" min="0"></div>
-    <div><label for="z_treasury">أسهم الخزينة (تُخفِّض حقوق الملكية — م40) <span class="en">Treasury shares</span></label><input type="number" id="z_treasury" value="0" min="0"></div>
-    <div><label for="z_distrib">أرباح مقرر توزيعها ولم تُودع (تُضاف — م36) <span class="en">Profits declared, not yet deposited</span></label><input type="number" id="z_distrib" value="0" min="0"></div>
-    <div><label for="z_genprov">المخصصات العامة (تُعامل كحقوق ملكية — م24) <span class="en">General provisions</span></label><input type="number" id="z_genprov" value="0" min="0"></div>
-    <div><label for="z_partnerloans">قروض الشركاء الدائنة (م30 — تُضاف حسب الضوابط) <span class="en">Partners' credit loans</span></label><input type="number" id="z_partnerloans" value="0" min="0"></div>
+    <div><label for="z_losses">الخسائر المرحلة (تُخفِّض حقوق الملكية — مادة رقم (39)) <span class="en">Losses carried forward</span></label><input type="number" id="z_losses" value="0" min="0"></div>
+    <div><label for="z_treasury">أسهم الخزينة (تُخفِّض حقوق الملكية — مادة رقم (40)) <span class="en">Treasury shares</span></label><input type="number" id="z_treasury" value="0" min="0"></div>
+    <div><label for="z_distrib">أرباح مقرر توزيعها ولم تُودع (تُضاف — مادة رقم (36)) <span class="en">Profits declared, not yet deposited</span></label><input type="number" id="z_distrib" value="0" min="0"></div>
+    <div><label for="z_genprov">المخصصات العامة (تُعامل كحقوق ملكية — مادة رقم (24)) <span class="en">General provisions</span></label><input type="number" id="z_genprov" value="0" min="0"></div>
+    <div><label for="z_partnerloans">قروض الشركاء الدائنة (مادة رقم (30) — تُضاف حسب الضوابط) <span class="en">Partners' credit loans</span></label><input type="number" id="z_partnerloans" value="0" min="0"></div>
   </div>
   </div>
 
   <div class="sub-group" id="sub-z-ncl">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-ncl" aria-expanded="true" aria-controls="sub-z-ncl" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الالتزامات غير المتداولة — م29(1) <span class="en">Non-current liabilities (6 types)</span> <span class="sub-sum" id="sum-sub-z-ncl"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-ncl" aria-expanded="true" aria-controls="sub-z-ncl" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الالتزامات غير المتداولة — مادة رقم (29) فقرة (1) <span class="en">Non-current liabilities (6 types)</span> <span class="sub-sum" id="sum-sub-z-ncl"></span></h3>
   <div class="grid">
     <div><label for="z_ncl_debts">ديون غير متداولة <span class="en">Non-current debts</span></label><input type="number" id="z_ncl_debts" value="0" min="0"></div>
     <div><label for="z_ncl_eosb">مخصص نهاية الخدمة والإجازات <span class="en">EOSB &amp; leave provisions</span></label><input type="number" id="z_ncl_eosb" value="0" min="0"></div>
@@ -233,7 +233,7 @@ footer a{color:var(--accent-deep)}
   </div>
 
   <div class="sub-group" id="sub-z-cur">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-cur" aria-expanded="true" aria-controls="sub-z-cur" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الالتزامات المتداولة والأصول <span class="en">Current liabilities &amp; assets — Arts. 25, 29(2)</span> <span class="sub-sum" id="sum-sub-z-cur"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-cur" aria-expanded="true" aria-controls="sub-z-cur" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الالتزامات المتداولة والأصول <span class="en">Current liabilities &amp; assets — Articles 25, 29(2)</span> <span class="sub-sum" id="sum-sub-z-cur"></span></h3>
   <div class="grid">
     <div><label for="z_cl">إجمالي الالتزامات المتداولة <span class="en">Total current liabilities</span></label><input type="number" id="z_cl" value="0" min="0"></div>
     <div><label for="z_ca">إجمالي الأصول المتداولة <span class="en">Total current assets</span></label><input type="number" id="z_ca" value="0" min="0"></div>
@@ -241,40 +241,40 @@ footer a{color:var(--accent-deep)}
     <div><label for="z_ta">إجمالي الأصول <span class="en">Total assets</span></label><input type="number" id="z_ta" value="0" min="0">
       <div class="muted">اتركه صفرًا ليُحسب تلقائيًا = متداولة + غير متداولة.</div></div>
   </div>
-  <p class="hint">الالتزامات المتداولة تُضاف في ثلاث حالات فقط (م29/2): عند خصم أصل متداول (م25/3)، أو تجاوزها الأصول المتداولة، أو ثبوت معادلتها لغير المتداولة. وسقف إجمالي الالتزامات المضافة = إجمالي الخصومات.</p>
+  <p class="hint">الالتزامات المتداولة تُضاف في ثلاث حالات فقط (مادة رقم (29) فقرة (2)): عند خصم أصل متداول (مادة رقم (25) فقرة (3))، أو تجاوزها الأصول المتداولة، أو ثبوت معادلتها لغير المتداولة. وسقف إجمالي الالتزامات المضافة = إجمالي الخصومات.</p>
   </div>
 
   <div class="sub-group" id="sub-z-ded">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-ded" aria-expanded="true" aria-controls="sub-z-ded" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الأصول المخصومة — م26 <span class="en">Deducted assets (10 items)</span> <span class="sub-sum" id="sum-sub-z-ded"></span></h3>
-  <p class="hint">يُخصم الاستثمار فقط إذا كان غير تجاري (م42). مخزون البيع والنقدية والذمم والقروض المدينة لا تُخصم (عدا قروض الشركاء بشروط م31/33).</p>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-ded" aria-expanded="true" aria-controls="sub-z-ded" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الأصول المخصومة — مادة رقم (26) <span class="en">Deducted assets (10 items)</span> <span class="sub-sum" id="sum-sub-z-ded"></span></h3>
+  <p class="hint">يُخصم الاستثمار فقط إذا كان غير تجاري (مادة رقم (42)). مخزون البيع والنقدية والذمم والقروض المدينة لا تُخصم (عدا قروض الشركاء بشروط مواد رقم (31، 33)).</p>
   <div class="grid">
-    <div><label for="d_fixed">صافي الأصول الثابتة للاستخدام لا للبيع (م48–49، 51) <span class="en">Net fixed assets for use</span></label><input type="number" id="d_fixed" value="0" min="0"></div>
-    <div><label for="d_invSa">استثمار في كيان داخل المملكة (م43) <span class="en">Investment in Saudi entity</span></label><input type="number" id="d_invSa" value="0" min="0"></div>
-    <div><label for="d_invFo">استثمار في كيان خارج المملكة (م44 — 4 شروط) <span class="en">Investment in foreign entity</span></label><input type="number" id="d_invFo" value="0" min="0"></div>
-    <div><label for="d_invFunds">استثمار في صناديق داخل المملكة (م45) <span class="en">Investment in Saudi funds</span></label><input type="number" id="d_invFunds" value="0" min="0"></div>
-    <div><label for="d_intang">أصول غير ملموسة غير تجارية (م50) <span class="en">Non-trading intangibles</span></label><input type="number" id="d_intang" value="0" min="0"></div>
-    <div><label for="d_materials">مواد غير معدة للبيع وخامات (م52) — أصل متداول <span class="en">Materials not for sale (current)</span></label><input type="number" id="d_materials" value="0" min="0"></div>
+    <div><label for="d_fixed">صافي الأصول الثابتة للاستخدام لا للبيع (مواد رقم (48، 49، 51)) <span class="en">Net fixed assets for use</span></label><input type="number" id="d_fixed" value="0" min="0"></div>
+    <div><label for="d_invSa">استثمار في كيان داخل المملكة (مادة رقم (43)) <span class="en">Investment in Saudi entity</span></label><input type="number" id="d_invSa" value="0" min="0"></div>
+    <div><label for="d_invFo">استثمار في كيان خارج المملكة (مادة رقم (44) — 4 شروط) <span class="en">Investment in foreign entity</span></label><input type="number" id="d_invFo" value="0" min="0"></div>
+    <div><label for="d_invFunds">استثمار في صناديق داخل المملكة (مادة رقم (45)) <span class="en">Investment in Saudi funds</span></label><input type="number" id="d_invFunds" value="0" min="0"></div>
+    <div><label for="d_intang">أصول غير ملموسة غير تجارية (مادة رقم (50)) <span class="en">Non-trading intangibles</span></label><input type="number" id="d_intang" value="0" min="0"></div>
+    <div><label for="d_materials">مواد غير معدة للبيع وخامات (مادة رقم (52)) — أصل متداول <span class="en">Materials not for sale (current)</span></label><input type="number" id="d_materials" value="0" min="0"></div>
     <div><label for="d_finfunds">استثمار في صناديق تمويل مسجلة لدى ZATCA <span class="en">ZATCA-registered financing funds</span></label><input type="number" id="d_finfunds" value="0" min="0"></div>
-    <div><label for="d_sukuk">صكوك/سندات يعاملها مصدرها كرأس مال (م55) <span class="en">Sukuk treated as capital by issuer</span></label><input type="number" id="d_sukuk" value="0" min="0"></div>
-    <div><label for="d_statdep">ودائع نظامية بلا عائد (م56) <span class="en">Statutory deposits, no return</span></label><input type="number" id="d_statdep" value="0" min="0"></div>
+    <div><label for="d_sukuk">صكوك/سندات يعاملها مصدرها كرأس مال (مادة رقم (55)) <span class="en">Sukuk treated as capital by issuer</span></label><input type="number" id="d_sukuk" value="0" min="0"></div>
+    <div><label for="d_statdep">ودائع نظامية بلا عائد (مادة رقم (56)) <span class="en">Statutory deposits, no return</span></label><input type="number" id="d_statdep" value="0" min="0"></div>
     <div><label for="d_dta">أصول ضريبية مؤجلة <span class="en">Deferred tax assets</span></label><input type="number" id="d_dta" value="0" min="0"></div>
   </div>
   </div>
 
   <div class="sub-group" id="sub-z-profit">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-profit" aria-expanded="true" aria-controls="sub-z-profit" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الربح الدفتري والمعدل <span class="en">Book vs adjusted profit — Arts. 62–63</span> <span class="sub-sum" id="sum-sub-z-profit"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-profit" aria-expanded="true" aria-controls="sub-z-profit" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الربح الدفتري والمعدل <span class="en">Book vs adjusted profit — Articles 62–63</span> <span class="sub-sum" id="sum-sub-z-profit"></span></h3>
   <div class="grid">
     <div><label for="z_bookProfit">صافي الربح الدفتري (بعد الزكاة والضريبة) <span class="en">Book net profit (after zakat &amp; tax)</span></label><input type="number" id="z_bookProfit" value="0"></div>
-    <div><label for="z_nonAccepted">مصروفات غير مقبولة (فشلت شروط م62/63) <span class="en">Non-accepted expenses</span></label><input type="number" id="z_nonAccepted" value="0" min="0">
-      <div class="muted">الربح المعدل = الدفتري + غير المقبولة. الفرق يدخل في م23(3) وم27 وم28.</div></div>
+    <div><label for="z_nonAccepted">مصروفات غير مقبولة (فشلت شروط مواد رقم (62، 63)) <span class="en">Non-accepted expenses</span></label><input type="number" id="z_nonAccepted" value="0" min="0">
+      <div class="muted">الربح المعدل = الدفتري + غير المقبولة. الفرق يدخل في مادة رقم (23) فقرة (3) ومواد رقم (27، 28).</div></div>
   </div>
   <details class="guide">
-    <summary>المصروفات المقبولة للربح المعدل — م63 (النص العربي الرسمي، الجريدة الرسمية أم القرى + الدليل العام لـ ZATCA أكتوبر 2024)</summary>
-    <p>يُقبل المصروف إذا كان فعليًا وعاديًا أو ضروريًا (حتى لو متعلقًا بسنوات سابقة، مع مراعاة م63/9) ومتعلقًا بالنشاط وموثقًا بمستندات تقبلها ZATCA (م62 — يجب توافر الشروط الثلاثة كلها).</p>
+    <summary>المصروفات المقبولة للربح المعدل — مادة رقم (63) (النص العربي الرسمي، الجريدة الرسمية أم القرى + الدليل العام لـ ZATCA أكتوبر 2024)</summary>
+    <p>يُقبل المصروف إذا كان فعليًا وعاديًا أو ضروريًا (حتى لو متعلقًا بسنوات سابقة، مع مراعاة مادة رقم (63) فقرة (9)) ومتعلقًا بالنشاط وموثقًا بمستندات تقبلها ZATCA (مادة رقم (62) — يجب توافر الشروط الثلاثة كلها).</p>
     <ol>
-      <li>الديون المعدومة بضوابط م65: شهادة مصادَق عليها من محاسب قانوني مرخص تؤكد الشطب بقرار معتمد (تُستثنى إذا كان الدين ≤ 1% من الإيرادات أو وُجد حكم نهائي بإفلاس/إعسار المدين)؛ وأن يكون الإيراد قد أُقر في سنة استحقاقه؛ وأن يكون الدين ناشئًا عن النشاط؛ وألا يكون المدين طرفًا ذا علاقة.</li>
-      <li>قسط الإهلاك السنوي للأصول الثابتة بضوابط م48.</li>
-      <li>عوائد التمويل التي يتحملها مسك الدفاتر عن موظفيه في عقود التملك السكني، بشروط م54.</li>
+      <li>الديون المعدومة بضوابط مادة رقم (65): شهادة مصادَق عليها من محاسب قانوني مرخص تؤكد الشطب بقرار معتمد (تُستثنى إذا كان الدين ≤ 1% من الإيرادات أو وُجد حكم نهائي بإفلاس/إعسار المدين)؛ وأن يكون الإيراد قد أُقر في سنة استحقاقه؛ وأن يكون الدين ناشئًا عن النشاط؛ وألا يكون المدين طرفًا ذا علاقة.</li>
+      <li>قسط الإهلاك السنوي للأصول الثابتة بضوابط مادة رقم (48).</li>
+      <li>عوائد التمويل التي يتحملها مسك الدفاتر عن موظفيه في عقود التملك السكني، بشروط مادة رقم (54).</li>
       <li>أجور ومكافآت الملاك المسجلة لدى التأمينات الاجتماعية (GOSI).</li>
       <li>مكافآت أعضاء مجلس الإدارة (بمن فيهم الملاك) بما لا يتعارض مع الأنظمة ذات العلاقة.</li>
       <li>فرق الأجر عن المسجل لدى التأمينات الاجتماعية، بمستندات نظامية معتمدة تقبلها ZATCA.</li>
@@ -287,18 +287,18 @@ footer a{color:var(--accent-deep)}
   </div>
 
   <div class="sub-group" id="sub-z-steps">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-steps" aria-expanded="true" aria-controls="sub-z-steps" title="طي/فتح المجموعة"><span class="chev">▾</span></button>خطوات حساب الزكاة — م21–28 <span class="sub-sum" id="sum-sub-z-steps"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-z-steps" aria-expanded="true" aria-controls="sub-z-steps" title="طي/فتح المجموعة"><span class="chev">▾</span></button>خطوات حساب الزكاة — مواد رقم (21–28) <span class="sub-sum" id="sum-sub-z-steps"></span></h3>
   <div id="zakatSteps"></div>
   </div>
 </section>
 
 <!-- ============ 2. CIT engine ============ -->
 <section class="card" id="sec-cit">
-  <h2><button type="button" class="sec-toggle" data-collapse="sec-cit" aria-expanded="true" aria-controls="sec-cit" title="طي/فتح القسم"><span class="chev">▾</span></button>4 — محرك ضريبة الدخل <span class="en">Income tax engine — 20%, Arts. 6–21</span> <span class="sec-sum" id="sum-cit"></span></h2>
+  <h2><button type="button" class="sec-toggle" data-collapse="sec-cit" aria-expanded="true" aria-controls="sec-cit" title="طي/فتح القسم"><span class="chev">▾</span></button>4 — محرك ضريبة الدخل <span class="en">Income tax engine — 20%, Articles 6–21</span> <span class="sec-sum" id="sum-cit"></span></h2>
   <p class="hint">نقطة البداية صافي الربح الدفتري نفسه أعلاه، ثم التعديلات. الزكاة المدفوعة <b>غير قابلة للخصم</b> لضريبة الدخل — وإذا ظهر سطر زكاة في التسوية يُوسم «يُضاف / غير قابل للخصم».</p>
 
   <div class="sub-group" id="sub-c-add">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-add" aria-expanded="true" aria-controls="sub-c-add" title="طي/فتح المجموعة"><span class="chev">▾</span></button>إضافات غير قابلة للخصم <span class="en">Non-deductible add-backs — Arts. 10, 13</span> <span class="sub-sum" id="sum-sub-c-add"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-add" aria-expanded="true" aria-controls="sub-c-add" title="طي/فتح المجموعة"><span class="chev">▾</span></button>إضافات غير قابلة للخصم <span class="en">Non-deductible add-backs — Articles 10, 13</span> <span class="sub-sum" id="sum-sub-c-add"></span></h3>
   <div class="grid">
     <div><label for="c_entertain">مصروفات الترفيه <span class="en">Entertainment</span></label><input type="number" id="c_entertain" value="0" min="0"></div>
     <div><label for="c_partner">رواتب/مكافآت الشريك أو أقاربه <span class="en">Partner / relative salaries</span></label><input type="number" id="c_partner" value="0" min="0"></div>
@@ -310,8 +310,8 @@ footer a{color:var(--accent-deep)}
   </div>
 
   <div class="sub-group" id="sub-c-dep">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-dep" aria-expanded="true" aria-controls="sub-c-dep" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الإهلاك الضريبي — م17 <span class="en">Tax depreciation — declining balance on pooled groups</span> <span class="sub-sum" id="sum-sub-c-dep"></span></h3>
-  <p class="hint">رصيد متناقص على مجموعات لا أصلًا بأصل. 50% من تكلفة الاقتناء/الاستبعاد تدخل المجموعة في السنة الأولى و50% في التالية. الأرض لا تُهلك. إصلاحات حتى 4% من رصيد المجموعة (م18)؛ والزائد يُضاف للرصيد. رصيد مجموعة أقل من 1,000 ريال قد يُخصم كاملًا (مصدر ثانوي — لم يُتحقق من النص العربي).</p>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-dep" aria-expanded="true" aria-controls="sub-c-dep" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الإهلاك الضريبي — مادة رقم (17) <span class="en">Tax depreciation — declining balance on pooled groups</span> <span class="sub-sum" id="sum-sub-c-dep"></span></h3>
+  <p class="hint">رصيد متناقص على مجموعات لا أصلًا بأصل. 50% من تكلفة الاقتناء/الاستبعاد تدخل المجموعة في السنة الأولى و50% في التالية. الأرض لا تُهلك. إصلاحات حتى 4% من رصيد المجموعة (مادة رقم (18))؛ والزائد يُضاف للرصيد. رصيد مجموعة أقل من 1,000 ريال قد يُخصم كاملًا (مصدر ثانوي — لم يُتحقق من النص العربي).</p>
   <div class="grid">
     <div><label for="c_bookDep">الإهلاك الدفتري في القوائم المالية <span class="en">Book depreciation</span></label><input type="number" id="c_bookDep" value="0" min="0"></div>
   </div>
@@ -333,7 +333,7 @@ footer a{color:var(--accent-deep)}
   </div>
 
   <div class="sub-group" id="sub-c-loan">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-loan" aria-expanded="true" aria-controls="sub-c-loan" title="طي/فتح المجموعة"><span class="chev">▾</span></button>سقف فوائد القروض <span class="en">Loan-charge cap — Regs Art. 9(2)</span> <span class="sub-sum" id="sum-sub-c-loan"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-loan" aria-expanded="true" aria-controls="sub-c-loan" title="طي/فتح المجموعة"><span class="chev">▾</span></button>سقف فوائد القروض <span class="en">Loan-charge cap — Regs Article 9(2)</span> <span class="sub-sum" id="sum-sub-c-loan"></span></h3>
   <p class="hint">تُخصم حتى الأقل من الفوائد الفعلية المؤهلة أو: دخل الفوائد + 50% × (الدخل الخاضع عدا دخل الفوائد − المصروفات المسموحة عدا الفوائد). ليست قاعدة 50% من EBITDA. اتركها صفرًا إذا لم تنطبق.</p>
   <div class="grid">
     <div><label for="c_loanActual">فوائد القروض الفعلية المؤهلة <span class="en">Actual eligible loan charges</span></label><input type="number" id="c_loanActual" value="0" min="0"></div>
@@ -344,10 +344,10 @@ footer a{color:var(--accent-deep)}
   </div>
 
   <div class="sub-group" id="sub-c-loss">
-  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-loss" aria-expanded="true" aria-controls="sub-c-loss" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الخسائر المرحلة والدفعات المقدمة <span class="en">Losses &amp; advances — Arts. 21, 70</span> <span class="sub-sum" id="sum-sub-c-loss"></span></h3>
+  <h3><button type="button" class="sec-toggle" data-collapse="sub-c-loss" aria-expanded="true" aria-controls="sub-c-loss" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الخسائر المرحلة والدفعات المقدمة <span class="en">Losses &amp; advances — Articles 21, 70</span> <span class="sub-sum" id="sum-sub-c-loss"></span></h3>
   <div class="grid">
     <div><label for="c_priorLoss">خسائر سنوات سابقة مرحلة <span class="en">Prior-year losses carried forward</span></label><input type="number" id="c_priorLoss" value="0" min="0">
-      <div class="muted">ترحيل بلا حد زمني، بحد أقصى 25% من ربح السنة؛ لا ترحيل للخلف. تغيير ملكية/سيطرة ≥50% من الحصة غير السعودية يمنع خصم خسائر ما قبل التغيير إلا باستمرار النشاط نفسه (م43/ب).</div></div>
+      <div class="muted">ترحيل بلا حد زمني، بحد أقصى 25% من ربح السنة؛ لا ترحيل للخلف. تغيير ملكية/سيطرة ≥50% من الحصة غير السعودية يمنع خصم خسائر ما قبل التغيير إلا باستمرار النشاط نفسه (مادة رقم (43) فقرة (ب)).</div></div>
     <div><label for="c_priorTax">ضريبة السنة السابقة (من الإقرار) <span class="en">Prior-year tax</span></label><input type="number" id="c_priorTax" value="0" min="0"></div>
     <div><label for="c_priorWHT">الاستقطاع في السنة السابقة <span class="en">Prior-year WHT</span></label><input type="number" id="c_priorWHT" value="0" min="0"></div>
   </div>
@@ -375,7 +375,7 @@ footer a{color:var(--accent-deep)}
       <button class="btn secondary" id="btnClear" type="button">مسح كل المدخلات</button>
     </div>
     <div id="ignoredBox"></div>
-    <p class="hint">المصادر: لائحة جباية الزكاة ق1007 (29 فبراير 2024) وتعديل ق1248 (م73، 9 أبريل 2025)؛ الدليل العام للزكاة (ZATCA، أكتوبر 2024)؛ نظام ضريبة الدخل م/1 (2004) ولائحته ق1535؛ الدليل المبسط لضريبة الدخل (النسخة الثانية، مايو 2026)؛ دليل الاستقطاع (النسخة الثانية، مايو 2026). أدلة ZATCA: <a href="https://zatca.gov.sa/en/HelpCenter/guidelines" target="_blank" rel="noopener">zatca.gov.sa — Help Center / Guidelines</a></p>
+    <p class="hint">المصادر: لائحة جباية الزكاة ق1007 (29 فبراير 2024) وتعديل ق1248 (مادة رقم (73)، 9 أبريل 2025)؛ الدليل العام للزكاة (ZATCA، أكتوبر 2024)؛ نظام ضريبة الدخل م/1 (2004) ولائحته ق1535؛ الدليل المبسط لضريبة الدخل (النسخة الثانية، مايو 2026)؛ دليل الاستقطاع (النسخة الثانية، مايو 2026). أدلة ZATCA: <a href="https://zatca.gov.sa/en/HelpCenter/guidelines" target="_blank" rel="noopener">zatca.gov.sa — Help Center / Guidelines</a></p>
   </div>
 </section>
 
@@ -406,14 +406,14 @@ const SZ = (function () {
   };
   const fmtPct = r => (num(r) * 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + '%';
 
-  /* ---------- Zakat rate (Art. 15) ---------- */
+  /* ---------- Zakat rate (Article 15) ---------- */
   function zakatRate(yearType, days, hijriDays) {
     const hd = num(hijriDays) || 354;
     if (yearType === 'hijri') return 0.025;
     return 0.025 * num(days) / hd; // NEVER hard-code 2.5% for a Gregorian year
   }
 
-  /* ---------- Zakat engine (Arts. 21–28) ---------- */
+  /* ---------- Zakat engine (Articles 21–28) ---------- */
   // inp: { equity:{capital,reserves,retainedEarnings,lossesCf,treasuryShares,profitsToDistribute,generalProvisions,partnerLoans},
   //        ncl:{debts,eosbLeave,deferredTax,contract,lease,derivatives},
   //        currentLiabilities, currentAssets, nonCurrentAssets, totalAssets (0 = auto CA+NCA),
@@ -433,14 +433,14 @@ const SZ = (function () {
     const nonCurrentAssets = num(inp.nonCurrentAssets);
     const totalAssets = num(inp.totalAssets) > 0 ? num(inp.totalAssets) : currentAssets + nonCurrentAssets;
 
-    // Art. 25(2): non-current asset NOT deducted -> exclude a share of NCL, capped at that asset's value
+    // Article 25(2): non-current asset NOT deducted -> exclude a share of NCL, capped at that asset's value
     const nonDeductedNCA = clamp0(nonCurrentAssets - deductedNCA);
     const excludedNCL = nonCurrentAssets > 0
       ? Math.min(nonDeductedNCA / nonCurrentAssets * totalNCL, nonDeductedNCA) : 0;
-    // Art. 25(3): current asset IS deducted -> add a share of CL, capped at that asset's value
+    // Article 25(3): current asset IS deducted -> add a share of CL, capped at that asset's value
     const art25_3 = (deductedCA > 0 && currentAssets > 0)
       ? Math.min(deductedCA / currentAssets * currentLiabilities, deductedCA) : 0;
-    // Art. 29(2)(ii): CL exceeding CA -> the excess is added
+    // Article 29(2)(ii): CL exceeding CA -> the excess is added
     const excessCL = clamp0(currentLiabilities - currentAssets);
     // Both cases can apply; take the larger (no double-counting). Documented interpretation.
     const addedCL = Math.max(art25_3, excessCL);
@@ -455,7 +455,7 @@ const SZ = (function () {
     const base0 = additions - totalDeductions;
     const nonDeductedAssets = totalAssets - totalDeductions;
 
-    // Art. 27 alternative/minimum base (NOT a simple "floor = adjusted profit")
+    // Article 27 alternative/minimum base (NOT a simple "floor = adjusted profit")
     let base = base0, art27Applied = false, art27Alt = null, noBase = false;
     if (base0 < 0 && adjustedProfit <= 0) {
       base = 0; noBase = true; // Ex. 17: negative base + no adjusted profit -> no base
@@ -464,7 +464,7 @@ const SZ = (function () {
       if (art27Alt <= 0) { base = 0; noBase = true; }
       else { base = art27Alt; art27Applied = true; }
     }
-    // Art. 28 maximum: equity + profit difference
+    // Article 28 maximum: equity + profit difference
     const cap28 = equityTotal + profitDiff;
     let art28Applied = false;
     if (!noBase && base > cap28) { base = Math.max(0, cap28); art28Applied = true; if (base === 0) noBase = true; }
@@ -475,19 +475,19 @@ const SZ = (function () {
     const zakatSaudi = zakatWhole * saudiPct / 100;
 
     const steps = [
-      { label: 'حقوق الملكية وما في حكمها — م23(1) (رأس مال + احتياطيات + أرباح مبقاة − خسائر مرحلة − أسهم خزينة + أرباح مقرر توزيعها + مخصصات عامة + قروض شركاء)', value: equityTotal },
-      { label: 'إجمالي الالتزامات غير المتداولة — م29(1) (6 بنود)', value: totalNCL },
-      { label: 'يُستبعد منها — م25(2): أصل غير متداول غير مخصوم ÷ إجمالي الأصول غير المتداولة × الالتزامات غير المتداولة (بحد قيمة الأصل)', value: -excludedNCL },
-      { label: 'يُضاف من الالتزامات المتداولة — م25(3) / م29(2): الأكبر من (أصل متداول مخصوم ÷ أصول متداولة × التزامات متداولة) أو (الزيادة عن الأصول المتداولة)', value: addedCL },
-      { label: 'الالتزامات المضافة — م23(2) (بسقف إجمالي الخصومات)', value: liabilitiesAdded },
-      { label: 'فرق الربح المعدل − الدفتري — م23(3) (مصروفات غير مقبولة م62/63)', value: profitDiff },
-      { label: 'إجمالي الإضافات — م23', value: additions },
-      { label: 'إجمالي الخصومات — م26 (10 بنود)', value: -totalDeductions },
-      { label: 'الوعاء قبل م27/28 — م21', value: base0, total: true },
+      { label: 'حقوق الملكية وما في حكمها — مادة رقم (23) فقرة (1) (رأس مال + احتياطيات + أرباح مبقاة − خسائر مرحلة − أسهم خزينة + أرباح مقرر توزيعها + مخصصات عامة + قروض شركاء)', value: equityTotal },
+      { label: 'إجمالي الالتزامات غير المتداولة — مادة رقم (29) فقرة (1) (6 بنود)', value: totalNCL },
+      { label: 'يُستبعد منها — مادة رقم (25) فقرة (2): أصل غير متداول غير مخصوم ÷ إجمالي الأصول غير المتداولة × الالتزامات غير المتداولة (بحد قيمة الأصل)', value: -excludedNCL },
+      { label: 'يُضاف من الالتزامات المتداولة — مادة رقم (25) فقرة (3) / مادة رقم (29) فقرة (2): الأكبر من (أصل متداول مخصوم ÷ أصول متداولة × التزامات متداولة) أو (الزيادة عن الأصول المتداولة)', value: addedCL },
+      { label: 'الالتزامات المضافة — مادة رقم (23) فقرة (2) (بسقف إجمالي الخصومات)', value: liabilitiesAdded },
+      { label: 'فرق الربح المعدل − الدفتري — مادة رقم (23) فقرة (3) (مصروفات غير مقبولة مواد رقم (62، 63))', value: profitDiff },
+      { label: 'إجمالي الإضافات — مادة رقم (23)', value: additions },
+      { label: 'إجمالي الخصومات — مادة رقم (26) (10 بنود)', value: -totalDeductions },
+      { label: 'الوعاء قبل مواد رقم (27، 28) — مادة رقم (21)', value: base0, total: true },
     ];
-    if (art27Applied) steps.push({ label: 'الوعاء البديل — م27: الأقل من الربح المعدل (' + fmtExact(adjustedProfit) + ') أو الأصول غير المخصومة + فرق الربح (' + fmtExact(nonDeductedAssets + profitDiff) + ')', value: base });
-    if (noBase && base0 < 0) steps.push({ label: 'لا وعاء — م27(3): وعاء سالب ولا ربح معدل (مثال الدليل 17)', value: 0 });
-    if (art28Applied) steps.push({ label: 'الحد الأقصى — م28: حقوق الملكية + فرق الربح (' + fmtExact(cap28) + ')', value: base });
+    if (art27Applied) steps.push({ label: 'الوعاء البديل — مادة رقم (27): الأقل من الربح المعدل (' + fmtExact(adjustedProfit) + ') أو الأصول غير المخصومة + فرق الربح (' + fmtExact(nonDeductedAssets + profitDiff) + ')', value: base });
+    if (noBase && base0 < 0) steps.push({ label: 'لا وعاء — مادة رقم (27) فقرة (3): وعاء سالب ولا ربح معدل (مثال الدليل 17)', value: 0 });
+    if (art28Applied) steps.push({ label: 'الحد الأقصى — مادة رقم (28): حقوق الملكية + فرق الربح (' + fmtExact(cap28) + ')', value: base });
     steps.push({ label: 'وعاء الزكاة النهائي (الشركة كاملة)', value: base, total: true });
     steps.push({ label: 'معدل الزكاة (' + (inp.yearType === 'hijri' ? 'هجرية 2.5%' : 'ميلادية: 2.5% × ' + num(inp.days) + ' ÷ ' + (num(inp.hijriDays) || 354)) + ')', value: fmtPct(rate), text: true });
     steps.push({ label: 'زكاة الشركة كاملة', value: zakatWhole, total: true });
@@ -502,7 +502,7 @@ const SZ = (function () {
     };
   }
 
-  /* ---------- Depreciation pools (Art. 17) ---------- */
+  /* ---------- Depreciation pools (Article 17) ---------- */
   const DEP_POOLS = [
     { key: 'buildings', label: 'مبانٍ ثابتة', rate: 0.05 },
     { key: 'movable', label: 'مبانٍ متحركة صناعية/زراعية', rate: 0.10 },
@@ -516,10 +516,10 @@ const SZ = (function () {
     const poolBase = opening + entered;
     let depreciation = 0, fullWriteOff = false;
     if (poolBase > 0) {
-      if (poolBase < 1000) { depreciation = poolBase; fullWriteOff = true; } // < SAR 1,000: secondary source, not verified in Art. 17 text
+      if (poolBase < 1000) { depreciation = poolBase; fullWriteOff = true; } // < SAR 1,000: secondary source, not verified in Article 17 text
       else depreciation = num(pool.rate) * poolBase;
     }
-    const deductibleRepairs = Math.min(repairs, 0.04 * Math.max(0, poolBase)); // Art. 18: up to 4% of group balance
+    const deductibleRepairs = Math.min(repairs, 0.04 * Math.max(0, poolBase)); // Article 18: up to 4% of group balance
     const excessRepairs = repairs - deductibleRepairs; // added to the pool
     const closing = Math.max(0, poolBase - depreciation) + excessRepairs;
     return { key: pool.key, label: pool.label, rate: num(pool.rate), opening, additions, disposals, repairs,
@@ -534,7 +534,7 @@ const SZ = (function () {
       totalExcessRepairs: sum(rows.map(r => r.excessRepairs)) };
   }
 
-  /* ---------- Loan-charge cap (Regs Art. 9(2)) — NOT the EBITDA version ---------- */
+  /* ---------- Loan-charge cap (Regs Article 9(2)) — NOT the EBITDA version ---------- */
   function calcLoanCap(inp) {
     const actual = num(inp.actual), loanIncome = num(inp.loanIncome);
     const headroom = num(inp.taxableExcl) - num(inp.expensesExcl);
@@ -543,7 +543,7 @@ const SZ = (function () {
     return { actual, loanIncome, headroom, cap, deductible, nonDeductible: actual - deductible };
   }
 
-  /* ---------- Loss carry-forward (Art. 21): max 25% of the year's profit, no carry-back ---------- */
+  /* ---------- Loss carry-forward (Article 21): max 25% of the year's profit, no carry-back ---------- */
   function calcLossRelief(priorLoss, incomeBeforeLoss) {
     const income = Math.max(0, num(incomeBeforeLoss));
     const cap = 0.25 * income;
@@ -575,9 +575,9 @@ const SZ = (function () {
       { label: 'يُضاف: مخصصات مكوَّنة خلال السنة', value: num(ab.provisions) },
       { label: 'يُضاف: ضريبة دخل / زكاة مدفوعة — غير قابلة للخصم', value: num(ab.taxZakatPaid) },
       { label: 'يُضاف: أخرى غير قابلة للخصم', value: num(ab.other) },
-      { label: 'يُضاف: فوائد قروض فوق السقف — م9(2) (سقف: ' + fmtExact(loan.cap) + ')', value: loan.nonDeductible },
+      { label: 'يُضاف: فوائد قروض فوق السقف — مادة رقم (9) فقرة (2) (سقف: ' + fmtExact(loan.cap) + ')', value: loan.nonDeductible },
       { label: 'يُضاف: الإهلاك الدفتري', value: bookDep },
-      { label: 'يُخصم: الإهلاك الضريبي — م17 (مجموعات)', value: -taxDep },
+      { label: 'يُخصم: الإهلاك الضريبي — مادة رقم (17) (مجموعات)', value: -taxDep },
       { label: 'الدخل قبل خصم الخسائر', value: incomeBeforeLoss, total: true },
       { label: 'يُخصم: خسائر مرحلة (السقف 25% = ' + fmtExact(loss.cap) + '؛ المتبقي ' + fmtExact(loss.remaining) + ')', value: -loss.usable },
       { label: 'الدخل الخاضع للضريبة (الشركة كاملة)', value: taxable, total: true },
@@ -586,7 +586,7 @@ const SZ = (function () {
     return { addbacksTotal, bookDep, taxDep, dep, loan, incomeBeforeLoss, loss, taxable, taxWhole, steps };
   }
 
-  /* ---------- Advances (Art. 70): 3 x 25% of (prior tax - prior WHT), only if each >= 500,000 ---------- */
+  /* ---------- Advances (Article 70): 3 x 25% of (prior tax - prior WHT), only if each >= 500,000 ---------- */
   function calcAdvances(priorTax, priorWHT) {
     const instalment = 0.25 * (num(priorTax) - num(priorWHT));
     const required = instalment >= 500000;
@@ -645,13 +645,13 @@ const SZ = (function () {
     longTermLoans:    { label: 'قروض طويلة الأجل (التزام غير متداول)', sign: -1, target: 'ncl.debts' },
     nclDebts:         { label: 'ديون غير متداولة أخرى', sign: -1, target: 'ncl.debts' },
     currentLiabilities:{ label: 'التزامات متداولة', sign: -1, target: 'currentLiabilities' },
-    fixedAssetsNet:   { label: 'صافي أصول ثابتة — مخصومة (م26/4)', sign: 1, target: 'ded.fixed', nca: true },
+    fixedAssetsNet:   { label: 'صافي أصول ثابتة — مخصومة (مادة رقم (26) فقرة (4))', sign: 1, target: 'ded.fixed', nca: true },
     accumDep:         { label: 'مجمع إهلاك (يُخفِّض الأصول الثابتة)', sign: -1, target: 'ded.fixed', nca: true },
-    investSaudi:      { label: 'استثمار في كيان سعودي — مخصوم (م26/1)', sign: 1, target: 'ded.invSa', nca: true },
-    investForeign:    { label: 'استثمار في كيان أجنبي — مخصوم (م26/2)', sign: 1, target: 'ded.invFo', nca: true },
-    investFunds:      { label: 'استثمار في صناديق — مخصوم (م26/3)', sign: 1, target: 'ded.invFunds', nca: true },
-    intangibles:      { label: 'أصول غير ملموسة — مخصومة (م26/5)', sign: 1, target: 'ded.intang', nca: true },
-    materials:        { label: 'مواد غير معدة للبيع — مخصومة (م26/6، متداول)', sign: 1, target: 'ded.materials', ca: true, current: true },
+    investSaudi:      { label: 'استثمار في كيان سعودي — مخصوم (مادة رقم (26) فقرة (1))', sign: 1, target: 'ded.invSa', nca: true },
+    investForeign:    { label: 'استثمار في كيان أجنبي — مخصوم (مادة رقم (26) فقرة (2))', sign: 1, target: 'ded.invFo', nca: true },
+    investFunds:      { label: 'استثمار في صناديق — مخصوم (مادة رقم (26) فقرة (3))', sign: 1, target: 'ded.invFunds', nca: true },
+    intangibles:      { label: 'أصول غير ملموسة — مخصومة (مادة رقم (26) فقرة (5))', sign: 1, target: 'ded.intang', nca: true },
+    materials:        { label: 'مواد غير معدة للبيع — مخصومة (مادة رقم (26) فقرة (6)، متداول)', sign: 1, target: 'ded.materials', ca: true, current: true },
     inventory:        { label: 'مخزون للبيع (غير مخصوم)', sign: 1, target: 'ca' },
     currentAssetsOther:{ label: 'نقدية وذمم مدينة وأصول متداولة أخرى (غير مخصومة)', sign: 1, target: 'ca' },
     otherNonCurrent:  { label: 'أصول غير متداولة أخرى (غير مخصومة)', sign: 1, target: 'nca' },
@@ -670,7 +670,7 @@ const SZ = (function () {
     if (has('مخصص') && has('إجاز', 'اجاز')) return 'eosbProvisions';
     if (has('مخصص')) return 'generalProvisions';
     if (has('احتياطي')) return 'reserves';
-    // A loan TO a non-partner is an asset (Art. 33: not deducted), never a liability
+    // A loan TO a non-partner is an asset (Article 33: not deducted), never a liability
     if (has('غير شريك', 'قروض مدينة', 'قروض مدينه')) return 'otherNonCurrent';
     // Loans: credit balance = liability, debit balance = asset (loan given)
     if (has('قرض', 'قروض', 'تمويل')) {
@@ -815,7 +815,7 @@ const SZ = (function () {
     lossesCf:         { label: 'خسائر متراكمة / مرحلة', sign: 1, target: 'lossesCf', kind: 'direct' },
     treasuryShares:   { label: 'أسهم خزينة', sign: 1, target: 'treasuryShares', kind: 'direct' },
     profitsToDistribute: { label: 'أرباح مقرر توزيعها', sign: 1, target: 'profitsToDistribute', kind: 'direct' },
-    partnerLoans:     { label: 'قروض الشركاء الدائنة (م30)', sign: 1, target: 'partnerLoans', kind: 'direct' },
+    partnerLoans:     { label: 'قروض الشركاء الدائنة (مادة رقم (30))', sign: 1, target: 'partnerLoans', kind: 'direct' },
     generalProvisions:{ label: 'مخصصات عامة', sign: 1, target: 'generalProvisions', kind: 'direct' },
     eosbProvisions:   { label: 'مخصص نهاية خدمة/إجازات', sign: 1, target: 'ncl.eosbLeave', kind: 'direct' },
     longTermLoans:    { label: 'قروض طويلة الأجل (التزام غير متداول)', sign: 1, target: 'ncl.debts', kind: 'direct' },
@@ -825,17 +825,17 @@ const SZ = (function () {
     nclLease:         { label: 'التزامات عقود إيجار', sign: 1, target: 'ncl.lease', kind: 'direct' },
     nclDeriv:         { label: 'مشتقات سالبة', sign: 1, target: 'ncl.derivatives', kind: 'direct' },
     currentLiabilities:{ label: 'التزامات متداولة', sign: 1, target: 'currentLiabilities', kind: 'direct' },
-    fixedAssetsNet:   { label: 'صافي أصول ثابتة — مخصومة (م26/4)', sign: 1, target: 'ded.fixed', nca: true, kind: 'direct' },
+    fixedAssetsNet:   { label: 'صافي أصول ثابتة — مخصومة (مادة رقم (26) فقرة (4))', sign: 1, target: 'ded.fixed', nca: true, kind: 'direct' },
     accumDep:         { label: 'مجمع إهلاك (يُخفِّض الأصول الثابتة)', sign: -1, target: 'ded.fixed', nca: true, kind: 'direct' },
-    investSaudi:      { label: 'استثمار في كيان سعودي — مخصوم (م26/1)', sign: 1, target: 'ded.invSa', nca: true, kind: 'direct' },
-    investForeign:    { label: 'استثمار في كيان أجنبي — مخصوم (م26/2)', sign: 1, target: 'ded.invFo', nca: true, kind: 'direct' },
-    investFunds:      { label: 'استثمار في صناديق — مخصوم (م26/3)', sign: 1, target: 'ded.invFunds', nca: true, kind: 'direct' },
-    intangibles:      { label: 'أصول غير ملموسة — مخصومة (م26/5)', sign: 1, target: 'ded.intang', nca: true, kind: 'direct' },
-    materials:        { label: 'مواد غير معدة للبيع — مخصومة (م26/6، متداول)', sign: 1, target: 'ded.materials', ca: true, current: true, kind: 'direct' },
+    investSaudi:      { label: 'استثمار في كيان سعودي — مخصوم (مادة رقم (26) فقرة (1))', sign: 1, target: 'ded.invSa', nca: true, kind: 'direct' },
+    investForeign:    { label: 'استثمار في كيان أجنبي — مخصوم (مادة رقم (26) فقرة (2))', sign: 1, target: 'ded.invFo', nca: true, kind: 'direct' },
+    investFunds:      { label: 'استثمار في صناديق — مخصوم (مادة رقم (26) فقرة (3))', sign: 1, target: 'ded.invFunds', nca: true, kind: 'direct' },
+    intangibles:      { label: 'أصول غير ملموسة — مخصومة (مادة رقم (26) فقرة (5))', sign: 1, target: 'ded.intang', nca: true, kind: 'direct' },
+    materials:        { label: 'مواد غير معدة للبيع — مخصومة (مادة رقم (26) فقرة (6)، متداول)', sign: 1, target: 'ded.materials', ca: true, current: true, kind: 'direct' },
     finfunds:         { label: 'استثمار في صناديق تمويل مسجلة لدى ZATCA', sign: 1, target: 'ded.finfunds', nca: true, kind: 'direct' },
-    sukuk:            { label: 'صكوك يعاملها مصدرها كرأس مال (م26/8)', sign: 1, target: 'ded.sukuk', nca: true, kind: 'direct' },
-    statdep:          { label: 'ودائع نظامية بلا عائد (م26/9)', sign: 1, target: 'ded.statdep', nca: true, kind: 'direct' },
-    dta:              { label: 'أصول ضريبية مؤجلة (م26/10)', sign: 1, target: 'ded.dta', nca: true, kind: 'direct' },
+    sukuk:            { label: 'صكوك يعاملها مصدرها كرأس مال (مادة رقم (26) فقرة (8))', sign: 1, target: 'ded.sukuk', nca: true, kind: 'direct' },
+    statdep:          { label: 'ودائع نظامية بلا عائد (مادة رقم (26) فقرة (9))', sign: 1, target: 'ded.statdep', nca: true, kind: 'direct' },
+    dta:              { label: 'أصول ضريبية مؤجلة (مادة رقم (26) فقرة (10))', sign: 1, target: 'ded.dta', nca: true, kind: 'direct' },
     inventory:        { label: 'مخزون للبيع (غير مخصوم)', sign: 1, target: 'ca', kind: 'direct' },
     currentAssetsOther:{ label: 'نقدية وذمم مدينة وأصول متداولة أخرى (غير مخصومة)', sign: 1, target: 'ca', kind: 'direct' },
     otherNonCurrent:  { label: 'أصول غير متداولة أخرى (غير مخصومة)', sign: 1, target: 'nca', kind: 'direct' },
@@ -1111,13 +1111,13 @@ const SZ = (function () {
   // form field — the user distributes it over the four NCL fields in the form after confirming.
   const FS_SPLITS = {
     provisionsTotal: [
-      { key: 'generalProvisions', label: 'مخصصات عامة (حقوق ملكية — م24)', target: 'equity.generalProvisions' },
+      { key: 'generalProvisions', label: 'مخصصات عامة (حقوق ملكية — مادة رقم (24))', target: 'equity.generalProvisions' },
       { key: 'eosbLeave', label: 'مخصص نهاية خدمة وإجازات (التزام غير متداول)', target: 'ncl.eosbLeave' },
     ],
     investmentsTotal: [
-      { key: 'invSa', label: 'استثمار في كيان داخل المملكة (م26/1)', target: 'ded.invSa' },
-      { key: 'invFo', label: 'استثمار في كيان خارج المملكة (م26/2)', target: 'ded.invFo' },
-      { key: 'invFunds', label: 'استثمار في صناديق (م26/3)', target: 'ded.invFunds' },
+      { key: 'invSa', label: 'استثمار في كيان داخل المملكة (مادة رقم (26) فقرة (1))', target: 'ded.invSa' },
+      { key: 'invFo', label: 'استثمار في كيان خارج المملكة (مادة رقم (26) فقرة (2))', target: 'ded.invFo' },
+      { key: 'invFunds', label: 'استثمار في صناديق (مادة رقم (26) فقرة (3))', target: 'ded.invFunds' },
     ],
     nclTotal: [
       { key: 'debts', label: 'ديون غير متداولة', target: 'ncl.debts' },
@@ -1147,8 +1147,8 @@ const SZ = (function () {
       || t.currentLiabilities || t.currentAssets || t.nonCurrentAssets || (t.deducted || []).length;
     if (!hasBS) missing.push({ key: 'balanceSheet', label: 'لا توجد بنود قائمة مركز مالي في الملف المرفوع — ارفع قائمة المركز المالي أو أدخل بنودها يدويًا في النموذج', severity: 'blocking', kind: 'message' });
     if (!t.bookProfit) missing.push({ key: 'bookProfit', label: 'صافي الربح الدفتري — غير موجود في القوائم المرفوعة', severity: 'blocking', kind: 'value' });
-    missing.push({ key: 'nonAccepted', label: 'المصروفات غير المقبولة (م62/63) — تفصيلها في الإيضاحات فقط، أدخلها أو أكّد أنها صفر', severity: 'review', kind: 'value' });
-    missing.push({ key: 'citAddbacks', label: 'إضافات ضريبة الدخل (ترفيه، رواتب شركاء، غرامات، مخصصات مكوَّنة) + الإهلاك الضريبي (مجموعات م17) — أكملها في نموذج الضريبة أدناه يدويًا', severity: 'review', kind: 'review' });
+    missing.push({ key: 'nonAccepted', label: 'المصروفات غير المقبولة (مواد رقم (62، 63)) — تفصيلها في الإيضاحات فقط، أدخلها أو أكّد أنها صفر', severity: 'review', kind: 'value' });
+    missing.push({ key: 'citAddbacks', label: 'إضافات ضريبة الدخل (ترفيه، رواتب شركاء، غرامات، مخصصات مكوَّنة) + الإهلاك الضريبي (مجموعات مادة رقم (17)) — أكملها في نموذج الضريبة أدناه يدويًا', severity: 'review', kind: 'review' });
     // hints: a total exists but its aggregate was not filled from components
     const ft = applied.fsTotals || {};
     if (!t.currentLiabilities && ft.totalCL) missing.push({ key: 'hint:totalCL', label: 'إجمالي الالتزامات المتداولة موجود في القوائم (' + fmtExact(ft.totalCL) + ' ريال) لكن لم يُطابَق — أعد مطابقة سطر الإجمالي من الجدول إن لم تكن مكوناته موجودة', severity: 'review', kind: 'hint' });
@@ -1287,16 +1287,16 @@ if (typeof document !== 'undefined') (function () {
   });
 
   const DED_FIELDS = [
-    ['d_fixed', 'fixed', 'صافي الأصول الثابتة للاستخدام (م26/4)', false],
-    ['d_invSa', 'invSa', 'استثمار في كيان داخل المملكة (م26/1)', false],
-    ['d_invFo', 'invFo', 'استثمار في كيان خارج المملكة (م26/2)', false],
-    ['d_invFunds', 'invFunds', 'استثمار في صناديق داخل المملكة (م26/3)', false],
-    ['d_intang', 'intang', 'أصول غير ملموسة غير تجارية (م26/5)', false],
-    ['d_materials', 'materials', 'مواد غير معدة للبيع وخامات (م26/6)', true],
+    ['d_fixed', 'fixed', 'صافي الأصول الثابتة للاستخدام (مادة رقم (26) فقرة (4))', false],
+    ['d_invSa', 'invSa', 'استثمار في كيان داخل المملكة (مادة رقم (26) فقرة (1))', false],
+    ['d_invFo', 'invFo', 'استثمار في كيان خارج المملكة (مادة رقم (26) فقرة (2))', false],
+    ['d_invFunds', 'invFunds', 'استثمار في صناديق داخل المملكة (مادة رقم (26) فقرة (3))', false],
+    ['d_intang', 'intang', 'أصول غير ملموسة غير تجارية (مادة رقم (26) فقرة (5))', false],
+    ['d_materials', 'materials', 'مواد غير معدة للبيع وخامات (مادة رقم (26) فقرة (6))', true],
     ['d_finfunds', 'finfunds', 'استثمار في صناديق تمويل مسجلة لدى ZATCA', false],
-    ['d_sukuk', 'sukuk', 'صكوك/سندات يعاملها مصدرها كرأس مال (م26/8)', false],
-    ['d_statdep', 'statdep', 'ودائع نظامية بلا عائد (م26/9)', false],
-    ['d_dta', 'dta', 'أصول ضريبية مؤجلة (م26/10)', false],
+    ['d_sukuk', 'sukuk', 'صكوك/سندات يعاملها مصدرها كرأس مال (مادة رقم (26) فقرة (8))', false],
+    ['d_statdep', 'statdep', 'ودائع نظامية بلا عائد (مادة رقم (26) فقرة (9))', false],
+    ['d_dta', 'dta', 'أصول ضريبية مؤجلة (مادة رقم (26) فقرة (10))', false],
   ];
   const DEP_POOL_IDS = ['p0', 'p1', 'p2', 'p3', 'p4'];
 
@@ -1450,18 +1450,18 @@ if (typeof document !== 'undefined') (function () {
     const mix = SZ.calcMixed(z.zakatWhole, c.taxWhole, inp.saudiPct, { listed: inp.listed, foundersPct: inp.foundersPct });
 
     let zh = stepsTable(z.steps);
-    if (z.noBase) zh += '<div class="callout info">لا وعاء زكاة لهذه السنة (م27/3): الوعاء سالب ولا يوجد ربح معدل.</div>';
+    if (z.noBase) zh += '<div class="callout info">لا وعاء زكاة لهذه السنة (مادة رقم (27) فقرة (3)): الوعاء سالب ولا يوجد ربح معدل.</div>';
     $('zakatSteps').innerHTML = zh;
 
     let ch = stepsTable(c.steps);
-    ch += '<h3>الإهلاك الضريبي حسب المجموعات — م17</h3><table class="steps"><thead><tr><th>المجموعة</th><th class="num">الرصيد الخاضع</th><th class="num">الإهلاك</th><th class="num">إصلاحات قابلة للخصم</th><th class="num">رصيد الإقفال</th></tr></thead><tbody>';
+    ch += '<h3>الإهلاك الضريبي حسب المجموعات — مادة رقم (17)</h3><table class="steps"><thead><tr><th>المجموعة</th><th class="num">الرصيد الخاضع</th><th class="num">الإهلاك</th><th class="num">إصلاحات قابلة للخصم</th><th class="num">رصيد الإقفال</th></tr></thead><tbody>';
     c.dep.rows.forEach(r => {
       ch += '<tr><td>' + esc(r.label) + ' (' + (r.rate * 100) + '%)' + (r.fullWriteOff ? ' — خصم كامل (رصيد &lt; 1,000)' : '') + '</td>'
         + '<td class="num">' + SZ.fmtExact(r.poolBase) + '</td><td class="num">' + SZ.fmtExact(r.depreciation) + '</td>'
         + '<td class="num">' + SZ.fmtExact(r.deductibleRepairs) + '</td><td class="num">' + SZ.fmtExact(r.closing) + '</td></tr>';
     });
     ch += '<tr class="total"><td>الإجمالي</td><td class="num"></td><td class="num">' + SZ.fmtExact(c.dep.totalDepreciation) + '</td><td class="num">' + SZ.fmtExact(c.dep.totalDeductibleRepairs) + '</td><td class="num"></td></tr></tbody></table>';
-    if (c.loan.nonDeductible > 0) ch += '<div class="callout warn">فوائد قروض فوق السقف (م9/2): ' + SZ.fmtExact(c.loan.nonDeductible) + ' ريال غير قابلة للخصم (السقف ' + SZ.fmtExact(c.loan.cap) + ').</div>';
+    if (c.loan.nonDeductible > 0) ch += '<div class="callout warn">فوائد قروض فوق السقف (مادة رقم (9) فقرة (2)): ' + SZ.fmtExact(c.loan.nonDeductible) + ' ريال غير قابلة للخصم (السقف ' + SZ.fmtExact(c.loan.cap) + ').</div>';
     $('citSteps').innerHTML = ch;
 
     // Summary hero (display: ceiled integers, zakaty convention)
@@ -1487,16 +1487,16 @@ if (typeof document !== 'undefined') (function () {
     const dl = SZ.filingDeadline(inp.yearEnd);
     let dh = '';
     if (dl) {
-      dh += '<p>موعد تقديم الإقرار وسداد الزكاة والضريبة: <b>' + SZ.formatDateAr(dl) + '</b> (نهاية السنة + 120 يومًا — م102 للزكاة، م60/ب و69 للضريبة).</p>';
+      dh += '<p>موعد تقديم الإقرار وسداد الزكاة والضريبة: <b>' + SZ.formatDateAr(dl) + '</b> (نهاية السنة + 120 يومًا — مادة رقم (102) للزكاة، مادة رقم (60) فقرة (ب) ومادة رقم (69) للضريبة).</p>';
     }
     if (adv.required) {
       const ye = new Date(inp.yearEnd + 'T12:00:00');
       const start = new Date(inp.yearStart + 'T12:00:00'); // advances run from the entered period start
       const due = m => { const d = new Date(start.getFullYear(), start.getMonth() + m, 1); return new Date(d.getFullYear(), d.getMonth() + 1, 0); };
-      dh += '<p>الدفعات المقدمة (م70): 3 دفعات × <b>' + SZ.fmtExact(adv.instalment) + ' ريال</b> (25% من ضريبة السنة السابقة ' + SZ.fmtExact(inp.cit.priorYearTax) + ' − الاستقطاع ' + SZ.fmtExact(inp.cit.priorYearWHT) + ')، مستحقة آخر أيام الأشهر 6 و9 و12 من السنة المالية: '
+      dh += '<p>الدفعات المقدمة (مادة رقم (70)): 3 دفعات × <b>' + SZ.fmtExact(adv.instalment) + ' ريال</b> (25% من ضريبة السنة السابقة ' + SZ.fmtExact(inp.cit.priorYearTax) + ' − الاستقطاع ' + SZ.fmtExact(inp.cit.priorYearWHT) + ')، مستحقة آخر أيام الأشهر 6 و9 و12 من السنة المالية: '
         + SZ.formatDateAr(due(5)) + '، ' + SZ.formatDateAr(due(8)) + '، ' + SZ.formatDateAr(due(11)) + '.</p>';
     } else {
-      dh += '<p>الدفعات المقدمة (م70): لا دفعات مقدمة — الدفعة الواحدة ' + SZ.fmtExact(adv.instalment) + ' ريال أقل من 500,000 ريال.</p>';
+      dh += '<p>الدفعات المقدمة (مادة رقم (70)): لا دفعات مقدمة — الدفعة الواحدة ' + SZ.fmtExact(adv.instalment) + ' ريال أقل من 500,000 ريال.</p>';
     }
     $('deadlineBox').innerHTML = dh;
 
