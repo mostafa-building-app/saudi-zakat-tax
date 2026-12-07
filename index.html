@@ -165,7 +165,7 @@ footer a{color:var(--accent-deep)}
 <!-- ============ 0b. Input mode ============ -->
 <section class="card noprint" id="sec-import">
   <h2>2 — طريقة الإدخال <span class="badge">يدوي أو استيراد (ميزان / قوائم)</span> <span class="sec-sum" id="sum-import"></span></h2>
-  <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو PDF أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات م63) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
+  <p class="hint">Input mode — الإدخال اليدوي في النماذج أدناه متاح دائمًا. أو استورد ميزان مراجعة (CSV أو Excel) أو القوائم المالية (Excel أو CSV) وستقترح الحاسبة مطابقة كل بند لفئة إدخال، وتؤكدها أنت قبل أي حساب. بنود الإيضاحات (تقسيم المخصصات والاستثمارات والالتزامات، إضافات م63) لا تظهر على وجه القوائم — تُعرض كنواقص وتُستكمل يدويًا، ولا شيء يُحسب بصمت.</p>
   <div class="optcards">
     <label class="optcard"><input type="radio" name="inputMode" value="manual" checked> إدخال يدوي <span class="en">Manual entry</span></label>
     <label class="optcard"><input type="radio" name="inputMode" value="import"> استيراد ميزان مراجعة <span class="en">Trial-balance import</span></label>
@@ -184,11 +184,11 @@ footer a{color:var(--accent-deep)}
     <div id="mapArea"></div>
   </div>
   <div id="fsBox" style="display:none">
-    <label for="fs_file">ملف القوائم المالية — Excel (.xlsx) أو PDF أو CSV <span class="en">Financial statements file</span></label>
-    <input type="file" id="fs_file" accept=".xlsx,.xls,.pdf,.csv,.txt">
-    <label for="fs_text">أو الصق نص القوائم هنا (عمود البند وعمود المبلغ، أو نص مستخرج من PDF) <span class="en">or paste statement text</span></label>
+    <label for="fs_file">ملف القوائم المالية — Excel (.xlsx) أو CSV <span class="en">Financial statements file</span></label>
+    <input type="file" id="fs_file" accept=".xlsx,.xls,.csv,.txt">
+    <label for="fs_text">أو الصق نص القوائم هنا (عمود البند وعمود المبلغ) <span class="en">or paste statement text</span></label>
     <textarea id="fs_text" style="direction:rtl;text-align:right" placeholder="رأس المال 800,000&#10;أرباح مبقاة 500,000&#10;صافي الربح 400,000"></textarea>
-    <div class="muted">للنص الملصوق: الأرقام بفواصل أو بدون فواصل (مثال: 5,000,000)، والأرقام بين قوسين تعني سالبة. استخراج PDF بأفضل جهد — إن تعذّر التحليل سيُطلب منك الإدخال اليدوي دون تخمين أي رقم.</div>
+    <div class="muted">للنص الملصوق: الأرقام بفواصل أو بدون فواصل (مثال: 5,000,000)، والأرقام بين قوسين تعني سالبة. ملفات PDF غير مدعومة — استخدم Excel أو CSV أو الصق النص هنا.</div>
     <div class="btnrow">
       <button class="btn small" id="btn_fs_parse" type="button">تحليل القوائم واقتراح المطابقة</button>
       <button class="btn small secondary" id="btn_fs_sample" type="button">تعبئة قوائم تجريبية (مثال سالا)</button>
@@ -1002,13 +1002,13 @@ const SZ = (function () {
     return { lines, errors, fsTotals };
   }
 
-  // Pasted text / PDF-extracted text: "caption ... amount" per line; (1,234) = negative.
+  // Pasted text: "caption ... amount" per line; (1,234) = negative.
   // Numbers must use commas or no separator (5,000,000); space-separated thousands are not supported.
   // CSV-shaped input (a "البند,المبلغ" header or "caption,amount" rows) is parsed as CSV instead.
   function parseFSText(text) {
-    // pdf.js often detaches the definite article in RTL text ("المركز" → "املركز"):
+    // Text pasted from a PDF often has the definite article detached in RTL text ("المركز" → "املركز"):
     // word-initial "امل" + Arabic letter is essentially always the broken form of "الم".
-    // Applied here so both the PDF path and pasted text benefit.
+    // Applied here so pasted text benefits.
     text = String(text || '').replace(/(^|\s)امل(?=[\u0600-\u06FF])/g, '$1الم');
     const rawLines = String(text || '').split(/\r?\n/).filter(l => l.trim() !== '');
     const firstCells = rawLines.length ? parseCSVLine(rawLines[0]) : [];
@@ -1055,31 +1055,6 @@ const SZ = (function () {
     }
     if (pendingCaption) rows.push([pendingCaption, '']);
     return parseFSRows(rows);
-  }
-
-  // PDF text extraction: group pdf.js text items into lines (by Y), ordering each
-  // line's items right-to-left when the line is predominantly Arabic (Arabic RTL
-  // tables put the caption on the right and the amount on the left) and
-  // left-to-right otherwise. Without this, an Arabic row joins as "800,000 رأس المال"
-  // and parseFSText (which needs the amount at the end of the line) drops every line.
-  function pdfTextFromContent(tc) {
-    const rowsByY = {};
-    (tc && tc.items ? tc.items : []).forEach(it => {
-      if (!it || !it.str) return;
-      const y = Math.round(it.transform[5]);
-      (rowsByY[y] = rowsByY[y] || []).push(it);
-    });
-    let text = '';
-    Object.keys(rowsByY).sort((a, b) => b - a).forEach(y => {
-      const row = rowsByY[y];
-      const joined = row.map(it => it.str).join(' ');
-      const arabic = (joined.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
-      const latin = (joined.match(/[A-Za-z]/g) || []).length;
-      const rtl = arabic > latin;
-      const line = row.slice().sort((a, b) => rtl ? b.transform[4] - a.transform[4] : a.transform[4] - b.transform[4]).map(it => it.str).join(' ').trim();
-      if (line) text += line + '\n';
-    });
-    return text;
   }
 
   // mapping: {lineIndex: bucketId | 'ignore'} — every line must be mapped or explicitly ignored
@@ -1205,7 +1180,7 @@ const SZ = (function () {
     calcDepreciation, calcLoanCap, calcLossRelief, calcCIT, calcAdvances, calcMixed,
     filingDeadline, formatDateAr, BUCKETS, BUCKET_ORDER, suggestBucket, parseCSVLine,
     parseNumCell, parseTrialBalance, parseTrialBalanceCSV, applyMapping,
-    FS_BUCKETS, FS_BUCKET_ORDER, FS_SPLITS, suggestFS, parseFSAmount, parseFSRows, parseFSText, pdfTextFromContent,
+    FS_BUCKETS, FS_BUCKET_ORDER, FS_SPLITS, suggestFS, parseFSAmount, parseFSRows, parseFSText,
     applyFSMapping, fsMissing, fsResolveMissing };
 })();
 if (typeof window !== 'undefined') window.SZ = SZ;
@@ -1782,25 +1757,6 @@ if (typeof document !== 'undefined') (function () {
     if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">لم تُقرأ أي بنود من الملف.</div>'; return; }
     renderFSMapping();
   }
-  let pdfJsPromise = null;
-  function loadPdfJs() {
-    if (pdfJsPromise) return pdfJsPromise;
-    pdfJsPromise = new Promise((resolve, reject) => {
-      if (typeof window.pdfjsLib !== 'undefined') { resolve(window.pdfjsLib); return; }
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-      s.onload = () => {
-        try {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-          resolve(window.pdfjsLib);
-        } catch (e) { reject(e); }
-      };
-      s.onerror = () => reject(new Error('تعذر تحميل مكتبة PDF من CDN — تحقق من الاتصال بالإنترنت'));
-      document.head.appendChild(s);
-    });
-    return pdfJsPromise;
-  }
-
   /* ---------- Export ---------- */
   function exportCSV() {
     const r = window.__lastCalc; if (!r) return;
@@ -1870,27 +1826,12 @@ if (typeof document !== 'undefined') (function () {
   $('btn_fs_sample').addEventListener('click', () => { $('fs_text').value = SAMPLE_FS; parseFSFromText(SAMPLE_FS); });
   $('fs_file').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    const reader = new FileReader();
     if (/\.pdf$/i.test(f.name)) {
-      reader.onload = ev => {
-        loadPdfJs().then(pdfjs => pdfjs.getDocument({ data: new Uint8Array(ev.target.result) }).promise)
-          .then(async pdf => {
-            let text = '';
-            for (let p = 1; p <= pdf.numPages; p++) {
-              const page = await pdf.getPage(p);
-              const tc = await page.getTextContent();
-              text += SZ.pdfTextFromContent(tc);
-            }
-            if (!text.trim()) throw new Error('لم يُستخرج أي نص من الملف');
-            const res = SZ.parseFSText(text);
-            fsLines = res.lines; fsErrors = res.errors;
-            if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">تعذّر استخراج أرقام موثوقة من ملف PDF — قد يكون الملف ممسوحًا ضوئيًا أو بتنسيق غير مدعوم. أدخل القيم يدويًا أو ارفع نسخة Excel/CSV.</div>'; return; }
-            renderFSMapping();
-          })
-          .catch(err => { $('fsMapArea').innerHTML = '<div class="callout danger">تعذّر قراءة ملف PDF: ' + esc(err.message || err) + ' — جرّب نسخة Excel/CSV أو الإدخال اليدوي.</div>'; });
-      };
-      reader.readAsArrayBuffer(f);
-    } else if (/\.xlsx?$/i.test(f.name)) {
+      $('fsMapArea').innerHTML = '<div class="callout danger">ملفات PDF غير مدعومة — استخراج النص من ملفات PDF العربية غير موثوق عبر تخطيطات المراجعين المختلفة. ارفع نسخة Excel أو CSV، أو الصق نص القوائم في المربع أدناه.</div>';
+      return;
+    }
+    const reader = new FileReader();
+    if (/\.xlsx?$/i.test(f.name)) {
       reader.onload = ev => {
         try {
           if (typeof XLSX === 'undefined') { $('fsMapArea').innerHTML = '<div class="callout danger">تعذر تحميل مكتبة Excel (تحتاج اتصالًا بالإنترنت لـ CDN). حوّل الملف إلى CSV وأعد المحاولة.</div>'; return; }
