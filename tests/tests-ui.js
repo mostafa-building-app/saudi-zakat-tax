@@ -110,17 +110,28 @@ const { bootApp, $, setInput, click, text, check, summary } = require('./harness
   const track = () => (document.querySelector('#f_saudiPct').style.getPropertyValue('--own-track') || '');
   check('Default Saudi 100%: end labels 100% / 0%', (text(document, '#ownSaudiPct') || '') === '100%' && (text(document, '#ownForeignPct') || '') === '0%');
   check('Default: foreign note 0 and track all green (stop at 0%)', (text(document, '#foreignPctLabel') || '') === '0' && track().includes('0 0%'), track());
-  check('Default: CIT locked and summary title zakat-only', document.getElementById('sec-cit').classList.contains('collapsed') && (text(document, '#summaryTitleText') || '').includes('الملخص — الزكاة'));
+  check('Default Saudi 100%: CIT section hidden, zakat shown, title zakat-only', document.getElementById('sec-cit').classList.contains('sec-hidden') && !document.getElementById('sec-zakat').classList.contains('sec-hidden') && (text(document, '#summaryTitleText') || '').includes('الملخص — الزكاة'));
   setInput(window, document, '#f_saudiPct', '60');
   check('Slider 60: end labels 60% / 40% and note 40', (text(document, '#ownSaudiPct') || '') === '60%' && (text(document, '#ownForeignPct') || '') === '40%' && (text(document, '#foreignPctLabel') || '') === '40');
   check('Slider 60: track split at 40% (foreign share)', track().includes('40%'), track());
-  check('Slider 60: CIT unlocked and summary title zakat + tax', !document.getElementById('sec-cit').classList.contains('collapsed') && (text(document, '#summaryTitleText') || '').includes('زكاة + ضريبة الدخل'));
+  check('Slider 60: both sections shown and title zakat + tax', !document.getElementById('sec-cit').classList.contains('sec-hidden') && !document.getElementById('sec-zakat').classList.contains('sec-hidden') && (text(document, '#summaryTitleText') || '').includes('زكاة + ضريبة الدخل'));
+  click(document, '#sec-cit [data-collapse="sec-cit"]');
+  check('Slider 60: CIT toggle collapses the shown section', document.getElementById('sec-cit').classList.contains('collapsed'));
+  click(document, '#sec-cit [data-collapse="sec-cit"]');
+  check('Slider 60: CIT toggle re-opens the shown section', !document.getElementById('sec-cit').classList.contains('collapsed'));
   setInput(window, document, '#f_saudiPct', '25');
   check('Slider 25: end labels 25% / 75% (sum 100)', (text(document, '#ownSaudiPct') || '') === '25%' && (text(document, '#ownForeignPct') || '') === '75%');
   setInput(window, document, '#f_saudiPct', '0');
   check('Slider 0: end labels 0% / 100% and track all slate (stop at 100%)', (text(document, '#ownSaudiPct') || '') === '0%' && (text(document, '#ownForeignPct') || '') === '100%' && track().includes('0 100%'), track());
-  check('Slider 0: CIT open (fully foreign) and summary title zakat + tax', !document.getElementById('sec-cit').classList.contains('collapsed') && (text(document, '#summaryTitleText') || '').includes('زكاة + ضريبة الدخل'));
+  const hero0 = text(document, '#summaryLines') || '';
+  check('Slider 0 (fully foreign): zakat section hidden, CIT shown, title tax-only', document.getElementById('sec-zakat').classList.contains('sec-hidden') && !document.getElementById('sec-cit').classList.contains('sec-hidden') && (text(document, '#summaryTitleText') || '').includes('الملخص — ضريبة الدخل') && !(text(document, '#summaryTitleText') || '').includes('زكاة'));
+  check('Slider 0: summary has no zakat line and total is tax-only', !hero0.includes('الزكاة — الحصة') && hero0.includes('الإجمالي المستحق (ضريبة الدخل)'), hero0.slice(0, 200));
+  check('Slider 0: summary detail drops zakat figures, keeps CIT figures', !hero0.includes('زكاة الشركة كاملة') && hero0.includes('ضريبة الشركة كاملة'), hero0.slice(0, 300));
+  check('Slider 0: deadline card has no zakat line', !(text(document, '#deadlineBox') || '').includes('الزكاة'), text(document, '#deadlineBox'));
+  check('Hidden-by-rule class is display:none !important (stays hidden in print)', (document.querySelector('style') || {}).textContent && document.querySelector('style').textContent.includes('.sec-hidden{display:none !important}'));
   setInput(window, document, '#f_saudiPct', '100');
+  check('Back to Saudi 100%: CIT hidden again, zakat shown, title zakat-only', document.getElementById('sec-cit').classList.contains('sec-hidden') && !document.getElementById('sec-zakat').classList.contains('sec-hidden') && (text(document, '#summaryTitleText') || '').includes('الملخص — الزكاة'));
+  check('Back to Saudi 100%: deadline card shows the zakat line again', (text(document, '#deadlineBox') || '').includes('الزكاة'), text(document, '#deadlineBox'));
 
   // ---------- Western digits: no Eastern Arabic-Indic digits in visible text ----------
   console.log('Western digits');

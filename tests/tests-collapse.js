@@ -8,7 +8,7 @@ const SUB_IDS = ['sub-z-eq', 'sub-z-ncl', 'sub-z-cur', 'sub-z-ded', 'sub-z-profi
 (async () => {
   const { window, document } = await bootApp();
 
-  console.log('Section toggles: all expanded by default (except CIT, locked for Saudi-only)');
+  console.log('Section toggles: zakat + summary expanded by default; CIT hidden for Saudi-only');
   SECTION_IDS.filter(id => id !== 'sec-cit').forEach(id => {
     const btn = document.querySelector('#' + id + ' [data-collapse="' + id + '"]');
     check('Toggle exists for ' + id, !!btn);
@@ -16,13 +16,13 @@ const SUB_IDS = ['sub-z-eq', 'sub-z-ncl', 'sub-z-cur', 'sub-z-ded', 'sub-z-profi
     check(id + ' toggle aria-expanded=true initially', btn && btn.getAttribute('aria-expanded') === 'true');
     check(id + ' chevron is ▾ initially', btn && btn.querySelector('.chev') && btn.querySelector('.chev').textContent === '▾');
   });
-  // Default company is 100% Saudi, so the CIT section starts closed + locked (rule)
+  // Default company is 100% Saudi, so the CIT section starts hidden (rule)
   check('Toggle exists for sec-cit', !!document.querySelector('#sec-cit [data-collapse="sec-cit"]'));
-  check('CIT starts collapsed for a 100% Saudi company', document.getElementById('sec-cit').classList.contains('collapsed'));
-  check('CIT toggle is disabled for a 100% Saudi company', document.querySelector('#sec-cit [data-collapse="sec-cit"]').disabled === true);
-  check('CIT toggle aria-expanded=false while locked', document.querySelector('#sec-cit [data-collapse="sec-cit"]').getAttribute('aria-expanded') === 'false');
-  check('CIT chevron is ◂ while locked', document.querySelector('#sec-cit [data-collapse="sec-cit"] .chev').textContent === '◂');
-  check('CIT header shows the not-applicable note', (text(document, '#sum-cit') || '').includes('لا تنطبق'), text(document, '#sum-cit'));
+  check('CIT section is hidden for a 100% Saudi company', document.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('Zakat section is shown for a 100% Saudi company', !document.getElementById('sec-zakat').classList.contains('sec-hidden'));
+  check('CIT toggle is not disabled (it works whenever the section is shown)', document.querySelector('#sec-cit [data-collapse="sec-cit"]').disabled === false);
+  check('CIT header summary still carries the foreign tax figure (0 while Saudi-only)', (text(document, '#sum-cit') || '').includes('ضريبة الحصة الأجنبية'), text(document, '#sum-cit'));
+  check('No not-applicable note anywhere now', !(document.body.textContent || '').includes('لا تنطبق'));
 
   console.log('Sections 1-2 have no toggles and never collapse');
   check('Section 1 has no toggle button', !document.querySelector('#sec-basics [data-collapse]'));
@@ -54,7 +54,7 @@ const SUB_IDS = ['sub-z-eq', 'sub-z-ncl', 'sub-z-cur', 'sub-z-ded', 'sub-z-profi
   setInput(window, document, '#z_bookProfit', '400000');
   setInput(window, document, '#z_nonAccepted', '30000');
   check('Zakat collapsed summary shows 11,085', (text(document, '#sum-zakat') || '').includes('11,085'), text(document, '#sum-zakat'));
-  check('CIT collapsed summary shows the foreign tax share', (text(document, '#sum-cit') || '').includes('0'), text(document, '#sum-cit'));
+  check('CIT header summary shows the foreign tax share (0 while Saudi-only)', (text(document, '#sum-cit') || '').includes('0'), text(document, '#sum-cit'));
   check('Summary collapsed summary shows total 11,085', (text(document, '#sum-summary') || '').includes('11,085'), text(document, '#sum-summary'));
   click(document, '#sec-summary [data-collapse="sec-summary"]');
   check('Summary section collapses (class on #sec-summary)', document.getElementById('sec-summary').classList.contains('collapsed'));
@@ -110,14 +110,15 @@ const SUB_IDS = ['sub-z-eq', 'sub-z-ncl', 'sub-z-cur', 'sub-z-ded', 'sub-z-profi
   check('Losses sub-summary shows usable 97,500', (text(document, '#sum-sub-c-loss') || '').includes('97,500'), text(document, '#sum-sub-c-loss'));
   check('CIT steps sub-summary shows whole-company tax 58,500', (text(document, '#sum-sub-c-steps') || '').includes('58,500'), text(document, '#sum-sub-c-steps'));
 
-  console.log('CIT lock keeps sub-group state and does not bypass it');
+  console.log('Hiding CIT keeps sub-group state and does not bypass it');
   click(document, '#sub-c-add [data-collapse="sub-c-add"]');
   check('Add-backs sub-group collapses', document.getElementById('sub-c-add').classList.contains('collapsed'));
   setInput(window, document, '#f_saudiPct', '100');
-  check('CIT locks closed again at 100% Saudi', document.getElementById('sec-cit').classList.contains('collapsed'));
-  check('Add-backs sub-group still collapsed under the lock', document.getElementById('sub-c-add').classList.contains('collapsed'));
+  check('CIT hides again at 100% Saudi', document.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('Add-backs sub-group still collapsed while the section is hidden', document.getElementById('sub-c-add').classList.contains('collapsed'));
   setInput(window, document, '#f_saudiPct', '50');
-  check('CIT re-opens at 50% foreign share', !document.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT shows again at 50% foreign share', !document.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('CIT section itself re-opens (not collapsed) at 50% foreign share', !document.getElementById('sec-cit').classList.contains('collapsed'));
   check('Add-backs sub-group still collapsed after re-open', document.getElementById('sub-c-add').classList.contains('collapsed'));
   click(document, '#sub-c-add [data-collapse="sub-c-add"]');
   check('Add-backs sub-group re-opens', !document.getElementById('sub-c-add').classList.contains('collapsed'));
@@ -168,34 +169,39 @@ const SUB_IDS = ['sub-z-eq', 'sub-z-ncl', 'sub-z-cur', 'sub-z-ded', 'sub-z-profi
   check('Restored zakat toggle aria-expanded=false', d2.querySelector('#sec-zakat [data-collapse="sec-zakat"]').getAttribute('aria-expanded') === 'false');
   check('Restored zakat chevron is ◂', d2.querySelector('#sec-zakat [data-collapse="sec-zakat"] .chev').textContent === '◂');
 
-  console.log('CIT section rule: locked while Saudi-only, opens with a foreign share');
+  console.log('Section visibility rule: CIT hidden while Saudi-only, zakat hidden while fully foreign');
   const b3 = await bootApp();
   const w3 = b3.window, d3 = b3.document;
   const citBtn3 = () => d3.querySelector('#sec-cit [data-collapse="sec-cit"]');
-  check('CIT starts collapsed for a 100% Saudi company (fresh boot)', d3.getElementById('sec-cit').classList.contains('collapsed'));
-  check('CIT toggle is disabled for a 100% Saudi company (fresh boot)', citBtn3().disabled === true);
-  check('CIT header shows the not-applicable note (fresh boot)', (text(d3, '#sum-cit') || '').includes('لا تنطبق'), text(d3, '#sum-cit'));
-  click(d3, '#sec-cit [data-collapse="sec-cit"]');
-  check('Clicking the locked CIT toggle does not open it', d3.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT starts hidden for a 100% Saudi company (fresh boot)', d3.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('Zakat starts shown for a 100% Saudi company (fresh boot)', !d3.getElementById('sec-zakat').classList.contains('sec-hidden'));
+  check('CIT toggle is enabled on a fresh boot (works when shown)', citBtn3().disabled === false);
+  check('No not-applicable note on a fresh boot', !(text(d3, '#sum-cit') || '').includes('لا تنطبق'), text(d3, '#sum-cit'));
   setInput(w3, d3, '#f_saudiPct', '50');
-  check('CIT auto-expands at 50% foreign share', !d3.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT shows at 50% foreign share', !d3.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('CIT section is expanded at 50% foreign share', !d3.getElementById('sec-cit').classList.contains('collapsed'));
   check('CIT toggle is enabled at 50% foreign share', citBtn3().disabled === false);
-  check('CIT toggle aria-expanded=true after auto-expand', citBtn3().getAttribute('aria-expanded') === 'true');
+  check('CIT toggle aria-expanded=true after showing', citBtn3().getAttribute('aria-expanded') === 'true');
   check('CIT header shows the foreign tax figure again', (text(d3, '#sum-cit') || '').includes('ضريبة الحصة الأجنبية'), text(d3, '#sum-cit'));
-  setInput(w3, d3, '#f_saudiPct', '0');
-  check('CIT stays expanded at 100% foreign share', !d3.getElementById('sec-cit').classList.contains('collapsed'));
-  check('CIT toggle stays enabled at 100% foreign share', citBtn3().disabled === false);
-  setInput(w3, d3, '#f_saudiPct', '100');
-  check('CIT collapses + locks again back at 100% Saudi', d3.getElementById('sec-cit').classList.contains('collapsed'));
-  check('CIT toggle is disabled again at 100% Saudi', citBtn3().disabled === true);
-  check('CIT header shows the note again at 100% Saudi', (text(d3, '#sum-cit') || '').includes('لا تنطبق'), text(d3, '#sum-cit'));
   click(d3, '#sec-cit [data-collapse="sec-cit"]');
-  check('Locked CIT toggle still does not open after round-trip', d3.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT toggle collapses the shown section', d3.getElementById('sec-cit').classList.contains('collapsed'));
+  click(d3, '#sec-cit [data-collapse="sec-cit"]');
+  check('CIT toggle re-opens the shown section', !d3.getElementById('sec-cit').classList.contains('collapsed'));
+  setInput(w3, d3, '#f_saudiPct', '0');
+  check('CIT stays shown at 100% foreign share', !d3.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('CIT toggle stays enabled at 100% foreign share', citBtn3().disabled === false);
+  check('Zakat section hides at 100% foreign share', d3.getElementById('sec-zakat').classList.contains('sec-hidden'));
+  check('Summary title is tax-only at 100% foreign share', (text(d3, '#summaryTitleText') || '').includes('الملخص — ضريبة الدخل'));
+  setInput(w3, d3, '#f_saudiPct', '100');
+  check('CIT hides again back at 100% Saudi', d3.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('Zakat shows again back at 100% Saudi', !d3.getElementById('sec-zakat').classList.contains('sec-hidden'));
+  check('Summary title is zakat-only back at 100% Saudi', (text(d3, '#summaryTitleText') || '').includes('الملخص — الزكاة'));
 
-  console.log('Saved "expanded" state does not re-open CIT for a Saudi-only company');
+  console.log('Saved "expanded" state does not show CIT for a Saudi-only company');
   const b4 = await bootApp({ [COLLAPSE_KEY]: '[]' });
-  check('CIT is collapsed on boot even with empty stored collapse list', b4.document.getElementById('sec-cit').classList.contains('collapsed'));
-  check('CIT toggle is disabled on that boot', b4.document.querySelector('#sec-cit [data-collapse="sec-cit"]').disabled === true);
+  check('CIT is hidden on boot even with empty stored collapse list', b4.document.getElementById('sec-cit').classList.contains('sec-hidden'));
+  check('Zakat is shown on that boot', !b4.document.getElementById('sec-zakat').classList.contains('sec-hidden'));
+  check('CIT toggle is enabled on that boot', b4.document.querySelector('#sec-cit [data-collapse="sec-cit"]').disabled === false);
 
   console.log('Trial-balance mapping panel collapses');
   click(document, 'input[name="inputMode"][value="import"]');
