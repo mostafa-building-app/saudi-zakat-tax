@@ -367,11 +367,12 @@ const SZ = (function () {
   const clamp0 = n => Math.max(0, n);
 
   /** Display format (zakaty convention): ceiled integer, Western digits. Calculation stays exact. */
-  const fmt = n => Math.ceil(num(n) - 1e-6).toLocaleString('en-US');
+  const fmt = n => { const v = Math.ceil(num(n) - 1e-6); return (v === 0 ? 0 : v).toLocaleString('en-US'); }; // -0 → 0 (zero inputs showed "-0")
   /** Exact value for step lines: up to 2 decimals, Western digits. */
   const fmtExact = n => {
     const v = num(n);
-    return v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const d = Math.abs(v) < 0.005 ? 0 : v; // values rounding to 0 show "0", not "-0"
+    return d.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   };
   const fmtPct = r => (num(r) * 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + '%';
 
