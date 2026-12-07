@@ -99,5 +99,22 @@ const { bootApp, $, setInput, click, text, check, summary } = require('./harness
   click(document, '#btn_confirmMap');
   check('Explicit ignore allows confirmation and is listed', (text(document, '#ignoredBox') || '').includes('تم تجاهلها صراحة'), text(document, '#ignoredBox'));
 
+  // ---------- Western digits: no Eastern Arabic-Indic digits in visible text ----------
+  console.log('Western digits');
+  const clone = document.body.cloneNode(true);
+  clone.querySelectorAll('script, style').forEach(n => n.remove());
+  const visible = clone.textContent || '';
+  check('No Eastern Arabic-Indic digits (٠–٩) in visible text', !/[٠-٩]/.test(visible), (visible.match(/[٠-٩]/g) || []).slice(0, 5).join(','));
+  check('Section 1 header shows Western "1 —"', (text(document, '#sec-basics') || '').includes('1 —'));
+  check('Section 2 header shows Western "2 —"', (text(document, '#sec-import') || '').includes('2 —'));
+  check('Section 3 header shows Western "3 —"', (text(document, '#sec-zakat') || '').includes('3 —'));
+  check('Section 4 header shows Western "4 —"', (text(document, '#sec-cit') || '').includes('4 —'));
+  check('Deadline text uses Western "120 يومًا"', (text(document, '#deadlineBox') || '').includes('120 يومًا'), text(document, '#deadlineBox'));
+  check('Rate label uses Western "2.5777%"', (text(document, '#rateLabel') || '').includes('2.5777%'));
+  // Parser guard: users may still type Eastern digits — the parser must keep converting them.
+  const SZ = window.SZ;
+  check('Parser still converts Eastern digits typed by users (parseNumCell ٥٠٠٬٠٠٠ → 500000)', SZ && SZ.parseNumCell('٥٠٠٬٠٠٠') === 500000);
+  check('Parser still converts Eastern digits (parseFSAmount ٥٠٠ → 500)', SZ && SZ.parseFSAmount('٥٠٠') === 500);
+
   process.exit(summary('tests-ui'));
 })().catch(e => { console.error(e); process.exit(1); });

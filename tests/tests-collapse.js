@@ -6,14 +6,21 @@ const SECTION_IDS = ['sec-basics', 'sec-import', 'sec-zakat', 'sec-cit', 'sec-su
 (async () => {
   const { window, document } = await bootApp();
 
-  console.log('Section toggles: all expanded by default');
-  SECTION_IDS.forEach(id => {
+  console.log('Section toggles: all expanded by default (except CIT, locked for Saudi-only)');
+  SECTION_IDS.filter(id => id !== 'sec-cit').forEach(id => {
     const btn = document.querySelector('#' + id + ' [data-collapse="' + id + '"]');
     check('Toggle exists for ' + id, !!btn);
     check(id + ' starts expanded (no collapsed class)', !document.getElementById(id).classList.contains('collapsed'));
     check(id + ' toggle aria-expanded=true initially', btn && btn.getAttribute('aria-expanded') === 'true');
     check(id + ' chevron is ▾ initially', btn && btn.querySelector('.chev') && btn.querySelector('.chev').textContent === '▾');
   });
+  // Default company is 100% Saudi, so the CIT section starts closed + locked (rule)
+  check('Toggle exists for sec-cit', !!document.querySelector('#sec-cit [data-collapse="sec-cit"]'));
+  check('CIT starts collapsed for a 100% Saudi company', document.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT toggle is disabled for a 100% Saudi company', document.querySelector('#sec-cit [data-collapse="sec-cit"]').disabled === true);
+  check('CIT toggle aria-expanded=false while locked', document.querySelector('#sec-cit [data-collapse="sec-cit"]').getAttribute('aria-expanded') === 'false');
+  check('CIT chevron is ◂ while locked', document.querySelector('#sec-cit [data-collapse="sec-cit"] .chev').textContent === '◂');
+  check('CIT header shows the not-applicable note', (text(document, '#sum-cit') || '').includes('لا تنطبق'), text(document, '#sum-cit'));
 
   console.log('Toggle collapse / expand');
   click(document, '#sec-zakat [data-collapse="sec-zakat"]');
@@ -60,6 +67,35 @@ const SECTION_IDS = ['sec-basics', 'sec-import', 'sec-zakat', 'sec-cit', 'sec-su
   check('Reload keeps basics expanded', !d2.getElementById('sec-basics').classList.contains('collapsed'));
   check('Restored zakat toggle aria-expanded=false', d2.querySelector('#sec-zakat [data-collapse="sec-zakat"]').getAttribute('aria-expanded') === 'false');
   check('Restored zakat chevron is ◂', d2.querySelector('#sec-zakat [data-collapse="sec-zakat"] .chev').textContent === '◂');
+
+  console.log('CIT section rule: locked while Saudi-only, opens with a foreign share');
+  const b3 = await bootApp();
+  const w3 = b3.window, d3 = b3.document;
+  const citBtn3 = () => d3.querySelector('#sec-cit [data-collapse="sec-cit"]');
+  check('CIT starts collapsed for a 100% Saudi company (fresh boot)', d3.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT toggle is disabled for a 100% Saudi company (fresh boot)', citBtn3().disabled === true);
+  check('CIT header shows the not-applicable note (fresh boot)', (text(d3, '#sum-cit') || '').includes('لا تنطبق'), text(d3, '#sum-cit'));
+  click(d3, '#sec-cit [data-collapse="sec-cit"]');
+  check('Clicking the locked CIT toggle does not open it', d3.getElementById('sec-cit').classList.contains('collapsed'));
+  setInput(w3, d3, '#f_saudiPct', '50');
+  check('CIT auto-expands at 50% foreign share', !d3.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT toggle is enabled at 50% foreign share', citBtn3().disabled === false);
+  check('CIT toggle aria-expanded=true after auto-expand', citBtn3().getAttribute('aria-expanded') === 'true');
+  check('CIT header shows the foreign tax figure again', (text(d3, '#sum-cit') || '').includes('ضريبة الحصة الأجنبية'), text(d3, '#sum-cit'));
+  setInput(w3, d3, '#f_saudiPct', '0');
+  check('CIT stays expanded at 100% foreign share', !d3.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT toggle stays enabled at 100% foreign share', citBtn3().disabled === false);
+  setInput(w3, d3, '#f_saudiPct', '100');
+  check('CIT collapses + locks again back at 100% Saudi', d3.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT toggle is disabled again at 100% Saudi', citBtn3().disabled === true);
+  check('CIT header shows the note again at 100% Saudi', (text(d3, '#sum-cit') || '').includes('لا تنطبق'), text(d3, '#sum-cit'));
+  click(d3, '#sec-cit [data-collapse="sec-cit"]');
+  check('Locked CIT toggle still does not open after round-trip', d3.getElementById('sec-cit').classList.contains('collapsed'));
+
+  console.log('Saved "expanded" state does not re-open CIT for a Saudi-only company');
+  const b4 = await bootApp({ [COLLAPSE_KEY]: '[]' });
+  check('CIT is collapsed on boot even with empty stored collapse list', b4.document.getElementById('sec-cit').classList.contains('collapsed'));
+  check('CIT toggle is disabled on that boot', b4.document.querySelector('#sec-cit [data-collapse="sec-cit"]').disabled === true);
 
   console.log('Trial-balance mapping panel collapses');
   click(document, 'input[name="inputMode"][value="import"]');
