@@ -859,18 +859,18 @@ const SZ = (function () {
     const n = String(caption || '').replace(/[\u064B-\u0652\u0670]/g, '').toLowerCase();
     const has = (...ws) => ws.some(w => n.includes(w));
     // totals first — longest phrases first ("إجمالي الأصول المتداولة" before "إجمالي الأصول")
-    if (has('إجمالي الأصول غير المتداولة', 'اجمالي الأصول غير المتداولة', 'اجمالي الاصول غير المتداوله', 'مجموع الأصول غير المتداولة', 'total non-current assets')) return 'fsTotalNCA';
-    if (has('إجمالي الأصول المتداولة', 'اجمالي الأصول المتداولة', 'اجمالي الاصول المتداوله', 'مجموع الأصول المتداولة', 'total current assets')) return 'fsTotalCA';
-    if (has('إجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداوله', 'total non-current liabilities')) return 'nclTotal';
-    if (has('إجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداوله', 'total current liabilities')) return 'fsTotalCL';
+    if (has('إجمالي الأصول غير المتداولة', 'اجمالي الأصول غير المتداولة', 'اجمالي الاصول غير المتداوله', 'مجموع الأصول غير المتداولة', 'إجمالي الموجودات غير المتداولة', 'إجمالي الموجودات غيراملتداولة', 'total non-current assets')) return 'fsTotalNCA';
+    if (has('إجمالي الأصول المتداولة', 'اجمالي الأصول المتداولة', 'اجمالي الاصول المتداوله', 'مجموع الأصول المتداولة', 'إجمالي الموجودات المتداولة', 'total current assets')) return 'fsTotalCA';
+    if (has('إجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداوله', 'إجمالي المطلوبات غير المتداولة', 'total non-current liabilities')) return 'nclTotal';
+    if (has('إجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداوله', 'إجمالي المطلوبات المتداولة', 'total current liabilities')) return 'fsTotalCL';
     if (has('إجمالي الالتزامات وحقوق الملكية', 'إجمالي المطلوبات وحقوق الملكية', 'اجمالي الالتزامات وحقوق الملكيه', 'total liabilities and equity', 'total liabilities & equity')) return 'fsTotalLE';
     if (has('إجمالي حقوق الملكية', 'اجمالي حقوق الملكية', 'اجمالي حقوق الملكيه', 'مجموع حقوق الملكية', 'total equity', 'total shareholders')) return 'fsTotalEquity';
-    if (has('إجمالي الأصول', 'اجمالي الأصول', 'اجمالي الاصول', 'مجموع الأصول', 'total assets')) return 'fsTotalAssets';
-    if (has('إجمالي الالتزامات', 'اجمالي الالتزامات', 'مجموع الالتزامات', 'total liabilities')) return 'fsTotalLiab';
+    if (has('إجمالي الأصول', 'اجمالي الأصول', 'اجمالي الاصول', 'مجموع الأصول', 'إجمالي الموجودات', 'total assets')) return 'fsTotalAssets';
+    if (has('إجمالي الالتزامات', 'اجمالي الالتزامات', 'مجموع الالتزامات', 'إجمالي المطلوبات', 'total liabilities')) return 'fsTotalLiab';
     // bare section headings used as total lines (cross-check only — the user re-maps them if no components exist)
-    if (n.trim() === 'الأصول المتداولة' || n.trim() === 'الاصول المتداولة' || n.trim() === 'الاصول المتداوله') return 'fsTotalCA';
-    if (n.trim() === 'الأصول غير المتداولة' || n.trim() === 'الاصول غير المتداولة' || n.trim() === 'الاصول غير المتداوله') return 'fsTotalNCA';
-    if (n.trim() === 'الالتزامات المتداولة' || n.trim() === 'الالتزامات المتداوله') return 'fsTotalCL';
+    if (n.trim() === 'الأصول المتداولة' || n.trim() === 'الاصول المتداولة' || n.trim() === 'الاصول المتداوله' || n.trim() === 'الموجودات المتداولة') return 'fsTotalCA';
+    if (n.trim() === 'الأصول غير المتداولة' || n.trim() === 'الاصول غير المتداولة' || n.trim() === 'الاصول غير المتداوله' || n.trim() === 'الموجودات غير المتداولة') return 'fsTotalNCA';
+    if (n.trim() === 'الالتزامات المتداولة' || n.trim() === 'الالتزامات المتداوله' || n.trim() === 'المطلوبات المتداولة') return 'fsTotalCL';
     if (n.trim() === 'حقوق الملكية' || n.trim() === 'حقوق الملكيه' || n.trim() === 'حقوق المساهمين') return 'fsTotalEquity';
     // income statement: profit & tax lines
     if (has('صافي الربح قبل الزكاة', 'صافي الربح قبل الضريبة', 'صافي الربح قبل الزكاه', 'الربح قبل الزكاة', 'الربح قبل الضريبة', 'profit before zakat', 'profit before tax')) return 'info';
@@ -924,8 +924,8 @@ const SZ = (function () {
     if (has('عقارات وآلات', 'ممتلكات ومعدات', 'ممتلكات وآلات', 'أصول ثابتة', 'اصول ثابتة', 'اصول ثابته', 'أثاث', 'معدات', 'مباني', 'سيارات', 'آلات', 'الات', 'property, plant', 'ppe')) return 'fixedAssetsNet';
     if (has('مخزون', 'بضاعة', 'بضاعه', 'مستودع', 'inventory')) return 'inventory';
     if (has('نقدية', 'نقديه', 'نقد وما في حكمه', 'صندوق', 'بنك', 'بنوك', 'عملاء', 'ذمم مدينة', 'ذمم مدينه', 'أرصدة مدينة', 'ارصده مدينه', 'cash', 'trade receivables', 'accounts receivable')) return 'currentAssetsOther';
-    if (has('أصول متداولة', 'اصول متداولة', 'اصول متداوله', 'current assets')) return 'currentAssetsOther';
-    if (has('أصول غير متداولة', 'اصول غير متداولة', 'اصول غير متداوله', 'non-current assets')) return 'otherNonCurrent';
+    if (has('أصول متداولة', 'اصول متداولة', 'اصول متداوله', 'موجودات متداولة', 'current assets')) return 'currentAssetsOther';
+    if (has('أصول غير متداولة', 'اصول غير متداولة', 'اصول غير متداوله', 'موجودات غير متداولة', 'non-current assets')) return 'otherNonCurrent';
     return null; // unmapped — shown for review, never silently counted or dropped
   }
 
@@ -975,15 +975,18 @@ const SZ = (function () {
       if (amt === null) {
         // heading row (no amount): switch section/subsection, not a line
         const h = caption.replace(/[\u064B-\u0652\u0670]/g, '');
-        if (/قائمة المركز المالي|المركز المالي|الميزانية العمومية|statement of financial position|balance sheet/i.test(h)) { section = 'bs'; subsection = null; continue; }
-        if (/قائمة الدخل|قائمة الربح أو الخسارة|قائمة الأرباح|income statement|profit or loss/i.test(h)) { section = 'is'; subsection = null; continue; }
+        if (/قائمة\s*المركز\s*(المالي|املالي)|المركز\s*(المالي|املالي)|الميزانية\s*العمومية|statement of financial position|balance sheet/i.test(h)) { section = 'bs'; subsection = null; continue; }
+        if (/قائمة\s*الدخل|قائمة\s*الربح\s*أو\s*الخسارة|قائمة\s*الأرباح|income statement|profit or loss/i.test(h)) { section = 'is'; subsection = null; continue; }
         if (section === 'bs') {
-          if (/^الأصول غير المتداولة|^الأصول/.test(h)) { subsection = 'assets'; continue; }
-          if (/^الالتزامات غير المتداولة|^الالتزامات/.test(h)) { subsection = 'liabilities'; continue; }
+          if (/^الأصول غير المتداولة|^الأصول|^الموجودات غير المتداولة|^الموجودات/.test(h)) { subsection = 'assets'; continue; }
+          if (/^الالتزامات غير المتداولة|^الالتزامات|^المطلوبات غير المتداولة|^المطلوبات/.test(h)) { subsection = 'liabilities'; continue; }
           if (/^حقوق الملكية|^حقوق المساهمين/.test(h)) { subsection = 'equity'; continue; }
         }
         continue; // other amount-less rows are ignored (notes, units, "بالريال السعودي"...)
       }
+      // Statement titles are never data lines — even when a page number attaches as a spurious amount.
+      if (/قائمة\s*المركز\s*(المالي|املالي)|الميزانية\s*العمومية|statement of financial position|balance sheet/i.test(caption)) { section = 'bs'; subsection = null; continue; }
+      if (/قائمة\s*الدخل|قائمة\s*الربح\s*أو\s*الخسارة|قائمة\s*الأرباح|income statement|profit or loss/i.test(caption)) { section = 'is'; subsection = null; continue; }
       const suggested = suggestFS(caption, subsection);
       if (suggested && suggested.indexOf('fsTotal') === 0) {
         const kind = suggested.slice(7); // 'Assets' | 'CA' | 'NCA' | 'CL' | 'Liab' | 'Equity' | 'LE'
@@ -1003,34 +1006,80 @@ const SZ = (function () {
   // Numbers must use commas or no separator (5,000,000); space-separated thousands are not supported.
   // CSV-shaped input (a "البند,المبلغ" header or "caption,amount" rows) is parsed as CSV instead.
   function parseFSText(text) {
+    // pdf.js often detaches the definite article in RTL text ("المركز" → "املركز"):
+    // word-initial "امل" + Arabic letter is essentially always the broken form of "الم".
+    // Applied here so both the PDF path and pasted text benefit.
+    text = String(text || '').replace(/(^|\s)امل(?=[\u0600-\u06FF])/g, '$1الم');
     const rawLines = String(text || '').split(/\r?\n/).filter(l => l.trim() !== '');
     const firstCells = rawLines.length ? parseCSVLine(rawLines[0]) : [];
     if (firstCells.length >= 2 && !/\d/.test(firstCells[0])) return parseFSRows(rawLines.map(parseCSVLine));
     const rows = [];
     const lines = String(text || '').split(/\r?\n/);
     let pendingCaption = null;
-    lines.forEach(raw => {
-      const line = String(raw || '').trim();
-      if (!line) return;
+    // amount-only line? (empty caption, trailing number) — used for the note-reference lookahead
+    const amountOnly = s => {
+      const mm = String(s || '').trim().match(/^(.*?)[\s:؛]*(\(?-?[\d٠-٩][\d٠-٩,٬]*\)?)\s*$/);
+      return mm && !mm[1].trim() ? mm : null;
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const line = String(lines[i] || '').trim();
+      if (!line) continue;
       const m = line.match(/^(.*?)[\s:؛]*(\(?-?[\d٠-٩][\d٠-٩,٬]*\)?)\s*$/);
       if (m) {
         const caption = m[1].trim();
         const amt = parseFSAmount(m[2]);
-        if (amt === null) return;
+        if (amt === null) continue;
         if (caption) {
           if (pendingCaption) { rows.push([pendingCaption, '']); pendingCaption = null; }
           rows.push([caption, String(amt)]);
         } else if (pendingCaption) {
-          rows.push([pendingCaption, String(amt)]); pendingCaption = null;
+          // Lone 1–2 digit integer followed by another amount-only line is a note
+          // reference (balance-sheet note column), not the amount: skip it and let
+          // the real amount attach to the caption. E.g. caption / "4" / "18,525".
+          let nextIsAmountOnly = false;
+          if (/^[\d٠-٩]{1,2}$/.test(m[2])) {
+            for (let j = i + 1; j < lines.length; j++) {
+              const nx = String(lines[j] || '').trim();
+              if (!nx) continue;
+              nextIsAmountOnly = !!amountOnly(nx);
+              break;
+            }
+          }
+          if (!nextIsAmountOnly) { rows.push([pendingCaption, String(amt)]); pendingCaption = null; }
         }
         // an orphan amount with no caption is dropped — it cannot be attributed to any line
       } else {
         if (pendingCaption) rows.push([pendingCaption, '']);
         pendingCaption = line;
       }
-    });
+    }
     if (pendingCaption) rows.push([pendingCaption, '']);
     return parseFSRows(rows);
+  }
+
+  // PDF text extraction: group pdf.js text items into lines (by Y), ordering each
+  // line's items right-to-left when the line is predominantly Arabic (Arabic RTL
+  // tables put the caption on the right and the amount on the left) and
+  // left-to-right otherwise. Without this, an Arabic row joins as "800,000 رأس المال"
+  // and parseFSText (which needs the amount at the end of the line) drops every line.
+  function pdfTextFromContent(tc) {
+    const rowsByY = {};
+    (tc && tc.items ? tc.items : []).forEach(it => {
+      if (!it || !it.str) return;
+      const y = Math.round(it.transform[5]);
+      (rowsByY[y] = rowsByY[y] || []).push(it);
+    });
+    let text = '';
+    Object.keys(rowsByY).sort((a, b) => b - a).forEach(y => {
+      const row = rowsByY[y];
+      const joined = row.map(it => it.str).join(' ');
+      const arabic = (joined.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
+      const latin = (joined.match(/[A-Za-z]/g) || []).length;
+      const rtl = arabic > latin;
+      const line = row.slice().sort((a, b) => rtl ? b.transform[4] - a.transform[4] : a.transform[4] - b.transform[4]).map(it => it.str).join(' ').trim();
+      if (line) text += line + '\n';
+    });
+    return text;
   }
 
   // mapping: {lineIndex: bucketId | 'ignore'} — every line must be mapped or explicitly ignored
@@ -1156,7 +1205,7 @@ const SZ = (function () {
     calcDepreciation, calcLoanCap, calcLossRelief, calcCIT, calcAdvances, calcMixed,
     filingDeadline, formatDateAr, BUCKETS, BUCKET_ORDER, suggestBucket, parseCSVLine,
     parseNumCell, parseTrialBalance, parseTrialBalanceCSV, applyMapping,
-    FS_BUCKETS, FS_BUCKET_ORDER, FS_SPLITS, suggestFS, parseFSAmount, parseFSRows, parseFSText,
+    FS_BUCKETS, FS_BUCKET_ORDER, FS_SPLITS, suggestFS, parseFSAmount, parseFSRows, parseFSText, pdfTextFromContent,
     applyFSMapping, fsMissing, fsResolveMissing };
 })();
 if (typeof window !== 'undefined') window.SZ = SZ;
@@ -1830,15 +1879,7 @@ if (typeof document !== 'undefined') (function () {
             for (let p = 1; p <= pdf.numPages; p++) {
               const page = await pdf.getPage(p);
               const tc = await page.getTextContent();
-              const rowsByY = {};
-              tc.items.forEach(it => {
-                const y = Math.round(it.transform[5]);
-                (rowsByY[y] = rowsByY[y] || []).push(it);
-              });
-              Object.keys(rowsByY).sort((a, b) => b - a).forEach(y => {
-                const line = rowsByY[y].sort((a, b) => a.transform[4] - b.transform[4]).map(it => it.str).join(' ').trim();
-                if (line) text += line + '\n';
-              });
+              text += SZ.pdfTextFromContent(tc);
             }
             if (!text.trim()) throw new Error('لم يُستخرج أي نص من الملف');
             const res = SZ.parseFSText(text);
