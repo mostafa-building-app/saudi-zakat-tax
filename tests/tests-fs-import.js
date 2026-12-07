@@ -24,7 +24,7 @@ check('Cost of sales (4500000) parses as -4,500,000', cost && cost.amount === -4
 const unbal = SZ.parseFSRows(rowsOf('البند,المبلغ\nإجمالي الأصول,1000\nإجمالي الالتزامات وحقوق الملكية,900'));
 check('Unbalanced FS reports an error', unbal.errors.length === 1, JSON.stringify(unbal.errors));
 
-console.log('FS text parsing (paste / PDF-extracted text)');
+console.log('FS text parsing (paste / CSV text)');
 const txt = SZ.parseFSText('رأس المال 800,000\nأرباح مبقاة 500,000\nصافي الربح 400,000\nتكلفة المبيعات (4,500,000)');
 check('Pasted text parses 4 lines', txt.lines.length === 4, txt.lines.length);
 check('Pasted cost of sales is negative', txt.lines[3].amount === -4500000, txt.lines[3].amount);
