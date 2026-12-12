@@ -210,17 +210,18 @@ footer a{color:var(--accent-deep)}
     <div id="mapArea"></div>
   </div>
   <div id="fsBox" style="display:none">
-    <label for="fs_file">ملف القوائم المالية — Excel (.xlsx) أو CSV <span class="en">Financial statements file</span></label>
-    <input type="file" id="fs_file" accept=".xlsx,.xls,.csv,.txt">
+    <label for="fs_file">ملف القوائم المالية — PDF أو Excel (.xlsx) أو CSV <span class="en">Financial statements file</span></label>
+    <input type="file" id="fs_file" accept=".pdf,.xlsx,.xls,.csv,.txt">
     <label for="fs_text">أو الصق نص القوائم هنا (عمود البند وعمود المبلغ) <span class="en">or paste statement text</span></label>
     <textarea id="fs_text" style="direction:rtl;text-align:right" placeholder="رأس المال 800,000&#10;أرباح مبقاة 500,000&#10;صافي الربح 400,000"></textarea>
-    <div class="muted">للنص الملصوق: الأرقام بفواصل أو بدون فواصل (مثال: 5,000,000)، والأرقام بين قوسين تعني سالبة. ملفات PDF غير مدعومة — استخدم Excel أو CSV أو الصق النص هنا.</div>
+    <div class="muted">للنص الملصوق: الأرقام بفواصل أو بدون فواصل (مثال: 5,000,000)، والأرقام بين قوسين تعني سالبة. ملفات PDF ذات طبقة نص تُقرأ على جهازك فقط (مكتبة القراءة تُحمَّل من الإنترنت أول مرة) وتدخل شاشة المطابقة لتأكيدك قبل أي حساب. الصور الممسوحة بلا طبقة نص لا تُقرأ — استخدم Excel أو CSV أو الصق النص هنا.</div>
     <div class="btnrow">
       <button class="btn small" id="btn_fs_parse" type="button">تحليل القوائم واقتراح المطابقة</button>
       <button class="btn small secondary" id="btn_fs_sample" type="button">تعبئة قوائم تجريبية (مثال سالا)</button>
       <a class="btn small secondary" href="sample-financial-statements.csv" download style="text-decoration:none;display:inline-block">تنزيل القوائم التجريبية CSV</a>
       <a class="btn small secondary" href="sample-financial-statements.xlsx" download style="text-decoration:none;display:inline-block">تنزيل القوائم التجريبية Excel</a>
     </div>
+    <div id="fsPdfBar"></div>
     <div id="fsMapArea"></div>
     <div id="fsMissingArea"></div>
     <div id="fsMsg"></div>
@@ -687,6 +688,8 @@ const SZ = (function () {
   function suggestBucket(name, code, balance) {
     const n = String(name || '').replace(/[\u064B-\u0652\u0670]/g, '').toLowerCase();
     const has = (...ws) => ws.some(w => n.includes(w));
+    if (has('مستحق من أطراف', 'مستحق من جهات', 'due from related')) return 'currentAssetsOther';
+    if (has('مستحق إلى أطراف', 'مستحق الى أطراف', 'مستحق لجهات', 'due to related')) return 'currentLiabilities';
     if (has('أسهم خزينة', 'اسهم خزينة')) return 'treasuryShares';
     if (has('رأس المال', 'راس المال', 'رأسمال')) return 'capital';
     if (has('أرباح مبقاة', 'ارباح مبقاة', 'أرباح محتجزة', 'ارباح محتجزة', 'أرباح مرحلة', 'ارباح مرحلة')) return 'retainedEarnings';
@@ -882,15 +885,15 @@ const SZ = (function () {
   const FS_BUCKET_ORDER = Object.keys(FS_BUCKETS);
 
   function suggestFS(caption, subsection) {
-    const n = String(caption || '').replace(/[\u064B-\u0652\u0670]/g, '').toLowerCase();
+    const n = String(caption || '').replace(/[\u064B-\u0652\u0670]/g, '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').toLowerCase();
     const has = (...ws) => ws.some(w => n.includes(w));
     // totals first — longest phrases first ("إجمالي الأصول المتداولة" before "إجمالي الأصول")
     if (has('إجمالي الأصول غير المتداولة', 'اجمالي الأصول غير المتداولة', 'اجمالي الاصول غير المتداوله', 'مجموع الأصول غير المتداولة', 'إجمالي الموجودات غير المتداولة', 'إجمالي الموجودات غيراملتداولة', 'total non-current assets')) return 'fsTotalNCA';
     if (has('إجمالي الأصول المتداولة', 'اجمالي الأصول المتداولة', 'اجمالي الاصول المتداوله', 'مجموع الأصول المتداولة', 'إجمالي الموجودات المتداولة', 'total current assets')) return 'fsTotalCA';
-    if (has('إجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداوله', 'إجمالي المطلوبات غير المتداولة', 'total non-current liabilities')) return 'nclTotal';
+    if (has('إجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداولة', 'اجمالي الالتزامات غير المتداوله', 'إجمالي المطلوبات غير المتداولة', 'إجمالي مطلوبات غير متداولة', 'total non-current liabilities')) return 'nclTotal';
     if (has('إجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداولة', 'اجمالي الالتزامات المتداوله', 'إجمالي المطلوبات المتداولة', 'total current liabilities')) return 'fsTotalCL';
     if (has('إجمالي الالتزامات وحقوق الملكية', 'إجمالي المطلوبات وحقوق الملكية', 'اجمالي الالتزامات وحقوق الملكيه', 'total liabilities and equity', 'total liabilities & equity')) return 'fsTotalLE';
-    if (has('إجمالي حقوق الملكية', 'اجمالي حقوق الملكية', 'اجمالي حقوق الملكيه', 'مجموع حقوق الملكية', 'total equity', 'total shareholders')) return 'fsTotalEquity';
+    if (has('إجمالي حقوق الملكية', 'اجمالي حقوق الملكية', 'اجمالي حقوق الملكيه', 'مجموع حقوق الملكية', 'صافي حقوق الملكية', 'total equity', 'total shareholders')) return 'fsTotalEquity';
     if (has('إجمالي الأصول', 'اجمالي الأصول', 'اجمالي الاصول', 'مجموع الأصول', 'إجمالي الموجودات', 'total assets')) return 'fsTotalAssets';
     if (has('إجمالي الالتزامات', 'اجمالي الالتزامات', 'مجموع الالتزامات', 'إجمالي المطلوبات', 'total liabilities')) return 'fsTotalLiab';
     // bare section headings used as total lines (cross-check only — the user re-maps them if no components exist)
@@ -899,8 +902,11 @@ const SZ = (function () {
     if (n.trim() === 'الالتزامات المتداولة' || n.trim() === 'الالتزامات المتداوله' || n.trim() === 'المطلوبات المتداولة') return 'fsTotalCL';
     if (n.trim() === 'حقوق الملكية' || n.trim() === 'حقوق الملكيه' || n.trim() === 'حقوق المساهمين') return 'fsTotalEquity';
     // income statement: profit & tax lines
-    if (has('صافي الربح قبل الزكاة', 'صافي الربح قبل الضريبة', 'صافي الربح قبل الزكاه', 'الربح قبل الزكاة', 'الربح قبل الضريبة', 'profit before zakat', 'profit before tax')) return 'info';
+    if (has('قبل الزكاة', 'قبل الضريبة', 'قبل الزكاه', 'profit before zakat', 'profit before tax', 'loss before zakat', 'loss before tax')) return 'info';
     if (has('صافي الربح', 'صافي ربح', 'صافي الدخل', 'ربح السنة', 'صافي ربح السنة', 'net profit', 'net income')) return 'bookProfit';
+    if (subsection === 'equity' && has('خسائر', 'خسارة')) return 'lossesCf';
+    if (has('صافي خسارة', 'صافي (خسارة)', 'خسارة السنة', 'خسارة الفترة', 'net loss')) return 'bookProfit';
+    if (has('مخصص زكاة', 'مخصص ضريبة', 'زكاة مستحقة', 'ضريبة مستحقة')) return 'currentLiabilities';
     if (has('ضريبة الدخل', 'ضريبه الدخل', 'income tax')) return 'taxPaid';
     if (has('الزكاة', 'الزكاه', 'zakat')) return 'taxPaid';
     // income-statement informational lines (never enter the calculation)
@@ -911,9 +917,11 @@ const SZ = (function () {
     if (has('مصروفات بيع', 'مصروفات تسويق', 'مصروفات عمومية', 'مصروفات إدارية', 'مصاريف عمومية', 'مصاريف إدارية', 'selling expenses', 'administrative expenses', 'general and administrative')) return 'info';
     // ambiguous totals that need a split (notes-level detail)
     if (has('مخصصات') && !has('نهاية', 'إجاز', 'اجاز', 'ديون مشكوك', 'ديون معدومة')) return 'provisionsTotal';
-    if (has('استثمارات') && !has('سعودي', 'أجنبي', 'صناديق', 'صندوق')) return 'investmentsTotal';
-    if (has('استثمار') && !has('سعودي', 'أجنبي', 'صناديق', 'صندوق')) return 'investmentsTotal';
+    if (has('استثمارات', 'إستثمارات') && !has('سعودي', 'أجنبي', 'صناديق', 'صندوق')) return 'investmentsTotal';
+    if (has('استثمار', 'إستثمار') && !has('سعودي', 'أجنبي', 'صناديق', 'صندوق')) return 'investmentsTotal';
     // balance-sheet vocabulary (same keywords as the trial-balance mapper)
+    if (has('مستحق من أطراف', 'مستحق من جهات', 'due from related')) return 'currentAssetsOther';
+    if (has('مستحق إلى أطراف', 'مستحق الى أطراف', 'مستحق لجهات', 'due to related')) return 'currentLiabilities';
     if (has('أسهم خزينة', 'اسهم خزينة')) return 'treasuryShares';
     if (has('رأس المال', 'راس المال', 'رأسمال', 'share capital')) return 'capital';
     if (has('أرباح مقرر توزيعها', 'أرباح موزعة', 'أرباح مقترح توزيعها', 'توزيعات مقترحة', 'dividends payable', 'profits to distribute')) return 'profitsToDistribute';
@@ -1004,8 +1012,8 @@ const SZ = (function () {
         if (/قائمة\s*المركز\s*(المالي|املالي)|المركز\s*(المالي|املالي)|الميزانية\s*العمومية|statement of financial position|balance sheet/i.test(h)) { section = 'bs'; subsection = null; continue; }
         if (/قائمة\s*الدخل|قائمة\s*الربح\s*أو\s*الخسارة|قائمة\s*الأرباح|income statement|profit or loss/i.test(h)) { section = 'is'; subsection = null; continue; }
         if (section === 'bs') {
-          if (/^الأصول غير المتداولة|^الأصول|^الموجودات غير المتداولة|^الموجودات/.test(h)) { subsection = 'assets'; continue; }
-          if (/^الالتزامات غير المتداولة|^الالتزامات|^المطلوبات غير المتداولة|^المطلوبات/.test(h)) { subsection = 'liabilities'; continue; }
+          if (/^الأصول غير المتداولة|^الأصول|^الموجودات غير المتداولة|^الموجودات|^موجودات/.test(h)) { subsection = 'assets'; continue; }
+          if (/^الالتزامات غير المتداولة|^الالتزامات|^المطلوبات غير المتداولة|^المطلوبات|^مطلوبات/.test(h)) { subsection = 'liabilities'; continue; }
           if (/^حقوق الملكية|^حقوق المساهمين/.test(h)) { subsection = 'equity'; continue; }
         }
         continue; // other amount-less rows are ignored (notes, units, "بالريال السعودي"...)
@@ -1083,6 +1091,131 @@ const SZ = (function () {
     return parseFSRows(rows);
   }
 
+
+  /* ---------- PDF financial statements (position-aware extraction) ----------
+     Arabic PDFs store words in visual order (letters reversed) and amounts
+     before captions in raw text, so lines are rebuilt from word positions:
+     caption zone, note-reference column and amount column(s) are separated
+     by x-coordinate. Output rows feed parseFSRows + the mapping review —
+     nothing is counted without the user's confirmation. */
+  function fixPdfWord(w) {
+    const t = String(w || '').trim();
+    if (!t) return '';
+    const arabic = (t.match(/[\u0600-\u06FF]/g) || []).length;
+    // visual-order Arabic: letters stored reversed
+    if (arabic >= Math.max(1, Math.floor(t.length / 2))) return t.split('').reverse().join('');
+    return t;
+  }
+  function normalizePdfAmount(t) {
+    let v = String(t || '').trim();
+    if (/^\)[\d٠-٩,٬]+\($/.test(v)) v = '(' + v.slice(1, -1) + ')'; // reversed parentheses
+    return v;
+  }
+  function isPdfAmountToken(t) {
+    const v = String(t || '').trim();
+    if (!/^\)?\(?-?[\d٠-٩][\d٠-٩,٬]*\)?\(?$/.test(v)) return false;
+    // note references (1-2 digits, or 1-5 style) are not amounts
+    return /[,٬()]/.test(v) || v.replace(/\D/g, '').length >= 4;
+  }
+  function isPdfNoteToken(t) { return /^[\d٠-٩]{1,2}(-[\d٠-٩]{1,2})?$/.test(String(t || '').trim()); }
+
+  // items: [{str,x,y,w}] in PDF points (y from bottom). column: 0 = current
+  // year amount column, 1 = prior year (when two amount columns exist).
+  function pdfPageRows(items, column) {
+    const toks = (items || []).filter(it => it && String(it.str || '').trim() !== '')
+      .map(it => ({ str: String(it.str).trim(), x: +it.x || 0, y: +it.y || 0, w: +it.w || 0 }));
+    if (!toks.length) return { rows: [], columns: 0 };
+    const arabicChars = toks.reduce((a, t) => a + (t.str.match(/[\u0600-\u06FF]/g) || []).length, 0);
+    const latinChars = toks.reduce((a, t) => a + (t.str.match(/[A-Za-z]/g) || []).length, 0);
+    const rtl = arabicChars >= latinChars;
+    // pdf.js usually returns logical-order Arabic; some producers store visual
+    // order (letters reversed). Score known statement words both ways.
+    const markers = ['الموجودات', 'املوجودات', 'المطلوبات', 'املطلوبات', 'قائمة', 'المركز', 'املركز',
+      'إجمالي', 'الملكية', 'امللكية', 'الأصول', 'الالتزامات', 'حقوق', 'مخزون', 'رأس'];
+    let logicalScore = 0, visualScore = 0;
+    toks.forEach(t => markers.forEach(m => {
+      if (t.str.includes(m)) logicalScore++;
+      if (t.str.includes(m.split('').reverse().join(''))) visualScore++;
+    }));
+    const visualOrder = visualScore > logicalScore;
+    // amount column clusters by token centre-x
+    const centres = toks.filter(t => isPdfAmountToken(t.str) && !/^(19|20)\d\d$/.test(t.str.trim())).map(t => t.x + t.w / 2).sort((a, b) => a - b); // header years form no column
+    const clusters = [];
+    centres.forEach(cx => {
+      const c = clusters.find(c => Math.abs(c.cx - cx) <= 32);
+      if (c) { c.cx = (c.cx * c.n + cx) / (c.n + 1); c.n++; } else clusters.push({ cx, n: 1 });
+    });
+    const realClusters = clusters.filter(c => c.n >= 2);
+    const cols = (realClusters.length ? realClusters : clusters).sort((a, b) => rtl ? b.cx - a.cx : a.cx - b.cx);
+    const target = cols[Math.min(column || 0, Math.max(0, cols.length - 1))];
+    // group into lines by y (PDF y grows upward; read top-down)
+    const sorted = toks.slice().sort((a, b) => b.y - a.y);
+    const lines = [];
+    sorted.forEach(t => {
+      const ln = lines.find(l => Math.abs(l.y - t.y) <= 4);
+      if (ln) ln.toks.push(t); else lines.push({ y: t.y, toks: [t] });
+    });
+    const rows = [];
+    lines.forEach(ln => {
+      const ordered = ln.toks.slice().sort((a, b) => rtl ? b.x - a.x : a.x - b.x);
+      let amount = null, amountNeg = false;
+      const captionToks = [];
+      ordered.forEach(t => {
+        const cx = t.x + t.w / 2;
+        if (isPdfAmountToken(t.str)) {
+          if (target && Math.abs(cx - target.cx) <= 36 && amount === null) amount = normalizePdfAmount(t.str);
+          return; // other amount columns / stray numbers never join the caption
+        }
+        if (/^[-–—]$/.test(t.str)) {
+          if (target && Math.abs(cx - target.cx) <= 40 && amount === null) amount = '0'; // dash = nil
+          return;
+        }
+        if (/^[()]$/.test(t.str) && target && Math.abs(cx - target.cx) <= 45) {
+          amountNeg = true; // parenthesis printed as its own item around the amount
+          return;
+        }
+        if (isPdfNoteToken(t.str)) return; // note-reference column
+        captionToks.push(t);
+      });
+      let caption = captionToks.map(t => (rtl && visualOrder) ? fixPdfWord(t.str) : t.str).join(' ')
+        .replace(/(^|\s)امل(?=[\u0600-\u06FF])/g, '$1الم')
+        .replace(/املركز/g, 'المركز').replace(/املالي/g, 'المالي')
+        .replace(/املوجودات/g, 'الموجودات').replace(/املطلوبات/g, 'المطلوبات')
+        .replace(/امللكية/g, 'الملكية').replace(/املتداولة/g, 'المتداولة')
+        .replace(/املبالغ/g, 'المبالغ').replace(/اإليرادات/g, 'الإيرادات')
+        .replace(/اإليضاحات/g, 'الإيضاحات').replace(/عالقة/g, 'علاقة')
+        .replace(/المركزالمالي/g, 'المركز المالي')
+        .replace(/غيرالمتداولة/g, 'غير المتداولة').replace(/غيرمتداولة/g, 'غير متداولة')
+        .replace(/\s+/g, ' ').trim();
+      if (amountNeg && amount !== null && amount !== '0' && !/^\(/.test(amount)) amount = '(' + amount + ')';
+      if (/جميع المبالغ|الإيضاحات المرفقة|تعتبر جزء/.test(caption)) return; // page furniture
+      if (/إيضاح/.test(caption) && /^(19|20)\d\d$/.test(amount || '')) return; // column-header date row
+      if (!caption && amount === null) return;
+      if (!caption && amount !== null) {
+        // amount printed on the line below its caption attaches to it
+        for (let i = rows.length - 1; i >= 0; i--) {
+          if (rows[i][0] && rows[i][1] === '') { rows[i][1] = amount; return; }
+          if (rows[i][0]) break;
+        }
+        return; // orphan amount cannot be attributed
+      }
+      rows.push([caption, amount === null ? '' : amount]);
+    });
+    return { rows, columns: cols.length };
+  }
+
+  // pages: [{items}] — prefer balance-sheet / income-statement pages when found
+  function pdfPagesToRows(pages, column) {
+    const per = (pages || []).map(pg => pdfPageRows(pg.items, column));
+    const isStatement = r => r.rows.filter(row => row[1] !== '').length >= 4 && r.rows.some(row =>
+      /^قائمة (المركز المالي|الدخل|الربح أو الخسارة)|^الميزانية العمومية|statement of financial position|statement of profit or loss|income statement/i.test(row[0].trim()));
+    const stmtIdx = per.map((r, i) => isStatement(r) ? i : -1).filter(i => i >= 0);
+    const use = stmtIdx.length ? stmtIdx : per.map((_, i) => i);
+    const rows = [];
+    use.forEach(i => per[i].rows.forEach(r => rows.push(r)));
+    return { rows, statementPages: stmtIdx, columns: Math.max(0, ...use.map(i => per[i].columns)) };
+  }
+
   // mapping: {lineIndex: bucketId | 'ignore'} — every line must be mapped or explicitly ignored
   function applyFSMapping(lines, mapping) {
     const totals = { equity: {}, ncl: {}, deducted: [], currentLiabilities: 0, currentAssets: 0, nonCurrentAssets: 0, bookProfit: 0, taxPaid: 0 };
@@ -1096,8 +1229,9 @@ const SZ = (function () {
       if (!b) { unmapped.push(ln); return; }
       if (b.kind === 'info') { info.push(ln); return; }
       if (b.kind === 'total') { fsTotals[b.target.slice(8)] = (fsTotals[b.target.slice(8)] || 0) + ln.amount; return; }
-      if (b.kind === 'ambiguous') { ambiguous.push({ bucket: m, label: b.label, amount: ln.amount, caption: ln.caption }); return; }
-      add(b.target, b.sign * ln.amount);
+      if (b.kind === 'ambiguous') { if (ln.amount !== 0) ambiguous.push({ bucket: m, label: b.label, amount: ln.amount, caption: ln.caption }); return; }
+      const v = (b.target === 'lossesCf' || b.target === 'treasuryShares' || b.target === 'taxPaid') ? Math.abs(ln.amount) : ln.amount;
+      add(b.target, b.sign * v);
     });
     const eq = {}, ncl = {}, ded = [];
     Object.keys(byTarget).forEach(t => {
@@ -1207,6 +1341,7 @@ const SZ = (function () {
     filingDeadline, formatDateAr, BUCKETS, BUCKET_ORDER, suggestBucket, parseCSVLine,
     parseNumCell, parseTrialBalance, parseTrialBalanceCSV, applyMapping,
     FS_BUCKETS, FS_BUCKET_ORDER, FS_SPLITS, suggestFS, parseFSAmount, parseFSRows, parseFSText,
+    fixPdfWord, normalizePdfAmount, isPdfAmountToken, pdfPageRows, pdfPagesToRows,
     applyFSMapping, fsMissing, fsResolveMissing };
 })();
 if (typeof window !== 'undefined') window.SZ = SZ;
@@ -1809,6 +1944,75 @@ if (typeof document !== 'undefined') (function () {
     if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">لم تُقرأ أي بنود من الملف.</div>'; return; }
     renderFSMapping();
   }
+
+  /* ---------- PDF upload (lazy CDN library, read on-device only) ---------- */
+  let lastPdf = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = () => {
+        if (!window.pdfjsLib) { reject(new Error('pdf.js')); return; }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      };
+      sc.onerror = () => reject(new Error('cdn'));
+      document.head.appendChild(sc);
+    });
+  }
+  function renderPdfRows() {
+    if (!lastPdf) return;
+    const res = SZ.pdfPagesToRows(lastPdf.pages, lastPdf.column);
+    let bar = '<div class="callout">قُرئ ملف PDF على جهازك' +
+      (res.statementPages.length ? ' — صفحات القوائم: ' + res.statementPages.map(i => i + 1).join('، ') : '') +
+      '. راجع مطابقة كل بند وأكّدها قبل أي حساب.</div>';
+    if (res.columns > 1) {
+      bar += '<div class="btnrow">' +
+        '<button class="btn small' + (lastPdf.column === 0 ? '' : ' secondary') + '" type="button" id="btnPdfCol0">عمود السنة الحالية</button>' +
+        '<button class="btn small' + (lastPdf.column === 1 ? '' : ' secondary') + '" type="button" id="btnPdfCol1">عمود السنة السابقة</button></div>';
+    }
+    $('fsPdfBar').innerHTML = bar;
+    const b0 = $('btnPdfCol0'), b1 = $('btnPdfCol1');
+    if (b0) b0.addEventListener('click', () => { lastPdf.column = 0; renderPdfRows(); });
+    if (b1) b1.addEventListener('click', () => { lastPdf.column = 1; renderPdfRows(); });
+    parseFSFromRows(res.rows);
+  }
+  async function parseFSFromPdf(file) {
+    $('fsPdfBar').innerHTML = '<div class="callout">جارٍ تحميل مكتبة قراءة PDF وقراءة الملف على جهازك…</div>';
+    $('fsMapArea').innerHTML = '';
+    try {
+      const pdfjs = await loadPdfJs();
+      const buf = await file.arrayBuffer();
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+      const pages = [];
+      let totalItems = 0;
+      const maxPages = Math.min(doc.numPages, 40);
+      for (let i = 1; i <= maxPages; i++) {
+        const page = await doc.getPage(i);
+        const tc = await page.getTextContent();
+        const items = tc.items.filter(it => it.str && it.str.trim() !== '').map(it => ({
+          str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0
+        }));
+        totalItems += items.length;
+        pages.push({ items });
+      }
+      if (totalItems < 20) {
+        lastPdf = null;
+        $('fsPdfBar').innerHTML = '<div class="callout danger">هذا الـ PDF بلا طبقة نص (صورة ممسوحة غالبًا) فلا يمكن قراءته آليًا. ارفع نسخة Excel أو CSV، أو الصق نص القوائم في المربع أدناه.</div>';
+        return;
+      }
+      lastPdf = { pages, column: 0 };
+      renderPdfRows();
+    } catch (err) {
+      lastPdf = null;
+      $('fsPdfBar').innerHTML = '<div class="callout danger">' +
+        (err && err.message === 'cdn'
+          ? 'تعذر تحميل مكتبة قراءة PDF من الإنترنت. تحقق من الاتصال وأعد المحاولة، أو ارفع نسخة Excel أو CSV.'
+          : 'خطأ في قراءة ملف PDF: ' + esc(err && err.message ? err.message : err)) + '</div>';
+    }
+  }
   /* ---------- Export ---------- */
   function exportCSV() {
     const r = window.__lastCalc; if (!r) return;
@@ -1878,10 +2082,7 @@ if (typeof document !== 'undefined') (function () {
   $('btn_fs_sample').addEventListener('click', () => { $('fs_text').value = SAMPLE_FS; parseFSFromText(SAMPLE_FS); });
   $('fs_file').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    if (/\.pdf$/i.test(f.name)) {
-      $('fsMapArea').innerHTML = '<div class="callout danger">ملفات PDF غير مدعومة — استخراج النص من ملفات PDF العربية غير موثوق عبر تخطيطات المراجعين المختلفة. ارفع نسخة Excel أو CSV، أو الصق نص القوائم في المربع أدناه.</div>';
-      return;
-    }
+    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { parseFSFromPdf(f); return; }
     const reader = new FileReader();
     if (/\.xlsx?$/i.test(f.name)) {
       reader.onload = ev => {
@@ -1927,7 +2128,7 @@ if (typeof document !== 'undefined') (function () {
     setVal('f_yearStart', '2025-01-01'); setVal('f_yearEnd', '2025-12-31'); setVal('f_saudiPct', 100);
     document.querySelector('input[name="yearType"][value="gregorian"]').checked = true;
     $('f_listed').checked = false; $('imp_text').value = ''; $('mapArea').innerHTML = ''; $('ignoredBox').innerHTML = '';
-    $('fs_text').value = ''; $('fsMapArea').innerHTML = ''; $('fsMissingArea').innerHTML = ''; $('fsMsg').innerHTML = '';
+    $('fs_text').value = ''; $('fsMapArea').innerHTML = ''; $('fsPdfBar').innerHTML = ''; lastPdf = null; $('fsMissingArea').innerHTML = ''; $('fsMsg').innerHTML = '';
     tbAccounts = null; fsLines = null; fsApplied = null; fsMissingList = [];
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     render();
