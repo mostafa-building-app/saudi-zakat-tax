@@ -214,7 +214,7 @@ footer a{color:var(--accent-deep)}
     <input type="file" id="fs_file" accept=".pdf,.xlsx,.xls,.csv,.txt">
     <label for="fs_text">أو الصق نص القوائم هنا (عمود البند وعمود المبلغ) <span class="en">or paste statement text</span></label>
     <textarea id="fs_text" style="direction:rtl;text-align:right" placeholder="رأس المال 800,000&#10;أرباح مبقاة 500,000&#10;صافي الربح 400,000"></textarea>
-    <div class="muted">للنص الملصوق: الأرقام بفواصل أو بدون فواصل (مثال: 5,000,000)، والأرقام بين قوسين تعني سالبة. ملفات PDF ذات طبقة نص تُقرأ على جهازك فقط (مكتبة القراءة تُحمَّل من الإنترنت أول مرة) وتدخل شاشة المطابقة لتأكيدك قبل أي حساب. الصور الممسوحة بلا طبقة نص لا تُقرأ — استخدم Excel أو CSV أو الصق النص هنا.</div>
+    <div class="muted">للنص الملصوق: الأرقام بفواصل أو بدون فواصل (مثال: 5,000,000)، والأرقام بين قوسين تعني سالبة. ملفات PDF ذات طبقة نص تُقرأ على جهازك فقط (مكتبة القراءة تُحمَّل من الإنترنت أول مرة) وتدخل شاشة المطابقة لتأكيدك قبل أي حساب. الصور الممسوحة بلا طبقة نص تُقرأ ضوئيًا OCR على جهازك مع مراجعة المبالغ وتعديلها قبل أي حساب.</div>
     <div class="btnrow">
       <button class="btn small" id="btn_fs_parse" type="button">تحليل القوائم واقتراح المطابقة</button>
       <button class="btn small secondary" id="btn_fs_sample" type="button">تعبئة قوائم تجريبية (مثال سالا)</button>
@@ -977,7 +977,8 @@ const SZ = (function () {
   }
 
   // rows: array of arrays (first row may be a header). Returns {lines, errors, fsTotals}
-  function parseFSRows(rows) {
+  function parseFSRows(rows, opts) {
+    const keepAmountless = !!(opts && opts.keepAmountless);
     const errors = [];
     if (!rows || rows.length === 0) return { lines: [], errors: ['لا توجد صفوف'], fsTotals: {} };
     let start = 0, col = { caption: 0, amount: 1 };
@@ -1006,6 +1007,13 @@ const SZ = (function () {
         if (/^\d{3}$/.test(c)) amtStr += c; else break;
       }
       const amt = parseFSAmount(amtStr);
+      if (amt === null && keepAmountless && !/قائمة\s*المركز|قائمة\s*الدخل|قائمة\s*الربح|statement of financial position|profit or loss|income statement/i.test(caption)
+          && !/^(الأصول|الموجودات|موجودات|الالتزامات|المطلوبات|مطلوبات|حقوق الملكية|حقوق المساهمين)/.test(caption.replace(/[\u064B-\u0652\u0670]/g, ''))) {
+        // OCR line whose amount could not be read: keep it for manual entry.
+        // Section/subsection still tracked from heading rows around it.
+        lines.push({ caption, amount: null, section, subsection, suggested: suggestFS(caption, subsection), uncertain: true });
+        continue;
+      }
       if (amt === null) {
         // heading row (no amount): switch section/subsection, not a line
         const h = caption.replace(/[\u064B-\u0652\u0670]/g, '');
@@ -1026,7 +1034,7 @@ const SZ = (function () {
         const kind = suggested.slice(7); // 'Assets' | 'CA' | 'NCA' | 'CL' | 'Liab' | 'Equity' | 'LE'
         fsTotals['total' + kind] = (fsTotals['total' + kind] || 0) + amt;
       }
-      lines.push({ caption, amount: amt, section, subsection, suggested });
+      lines.push({ caption, amount: amt, section, subsection, suggested, uncertain: !!(row[2] && row[2].uncertain) });
     }
     // balance check: total assets vs total liabilities + equity (when both are given)
     const ta = fsTotals.totalAssets, tle = fsTotals.totalLE;
@@ -1121,7 +1129,9 @@ const SZ = (function () {
 
   // items: [{str,x,y,w}] in PDF points (y from bottom). column: 0 = current
   // year amount column, 1 = prior year (when two amount columns exist).
-  function pdfPageRows(items, column) {
+  function pdfPageRows(items, column, opts) {
+    const ocr = !!(opts && opts.ocr);
+    const pageWidth = (opts && opts.width) || 595;
     const toks = (items || []).filter(it => it && String(it.str || '').trim() !== '')
       .map(it => ({ str: String(it.str).trim(), x: +it.x || 0, y: +it.y || 0, w: +it.w || 0 }));
     if (!toks.length) return { rows: [], columns: 0 };
@@ -1152,16 +1162,25 @@ const SZ = (function () {
     const sorted = toks.slice().sort((a, b) => b.y - a.y);
     const lines = [];
     sorted.forEach(t => {
-      const ln = lines.find(l => Math.abs(l.y - t.y) <= 4);
+      const ln = lines.find(l => Math.abs(l.y - t.y) <= (ocr ? 7 : 4));
       if (ln) ln.toks.push(t); else lines.push({ y: t.y, toks: [t] });
     });
     const rows = [];
     lines.forEach(ln => {
       const ordered = ln.toks.slice().sort((a, b) => rtl ? b.x - a.x : a.x - b.x);
-      let amount = null, amountNeg = false;
+      let amount = null, amountNeg = false, amountUncertain = false;
       const captionToks = [];
       ordered.forEach(t => {
         const cx = t.x + t.w / 2;
+        if (ocr && rtl && cx < pageWidth * 0.45) {
+          // OCR amount zone: clean numbers are taken, garbled tokens flag the
+          // row for manual amount entry and never join the caption.
+          if (isPdfAmountToken(t.str)) { if (amount === null) { amount = normalizePdfAmount(t.str); amountUncertain = true; } } // every OCR amount needs review
+          else if (/^[-–—]$/.test(t.str)) { if (amount === null) amount = '0'; }
+          else if (/^[()]$/.test(t.str)) amountNeg = true;
+          else if (!isPdfNoteToken(t.str)) amountUncertain = true;
+          return;
+        }
         if (isPdfAmountToken(t.str)) {
           if (target && Math.abs(cx - target.cx) <= 36 && amount === null) amount = normalizePdfAmount(t.str);
           return; // other amount columns / stray numbers never join the caption
@@ -1188,31 +1207,47 @@ const SZ = (function () {
         .replace(/غيرالمتداولة/g, 'غير المتداولة').replace(/غيرمتداولة/g, 'غير متداولة')
         .replace(/\s+/g, ' ').trim();
       if (amountNeg && amount !== null && amount !== '0' && !/^\(/.test(amount)) amount = '(' + amount + ')';
-      if (/جميع المبالغ|الإيضاحات المرفقة|تعتبر جزء/.test(caption)) return; // page furniture
+      if (/جميع المبالغ|الإيضاحات المرفقة|تعتبر جزء|يذكر خلاف|بالريال السعودي/.test(caption)) return; // page furniture
+      if (ocr && amount === null && (caption.replace(/[^\u0600-\u06FFA-Za-z]/g, '').length < 2 || /^إيضاح$/.test(caption))) return;
       if (/إيضاح/.test(caption) && /^(19|20)\d\d$/.test(amount || '')) return; // column-header date row
       if (!caption && amount === null) return;
       if (!caption && amount !== null) {
         // amount printed on the line below its caption attaches to it
         for (let i = rows.length - 1; i >= 0; i--) {
-          if (rows[i][0] && rows[i][1] === '') { rows[i][1] = amount; return; }
+          if (rows[i][0] && rows[i][1] === '') { rows[i][1] = amount; if (amountUncertain) rows[i][2] = { uncertain: true }; return; }
           if (rows[i][0]) break;
         }
         return; // orphan amount cannot be attributed
       }
-      rows.push([caption, amount === null ? '' : amount]);
+      if (ocr && caption && amount === null && amountUncertain) rows.push([caption, '', { uncertain: true }]);
+      else if (ocr && caption && amount !== null && amountUncertain) rows.push([caption, amount, { uncertain: true }]);
+      else rows.push([caption, amount === null ? '' : amount]);
     });
     return { rows, columns: cols.length };
   }
 
   // pages: [{items}] — prefer balance-sheet / income-statement pages when found
-  function pdfPagesToRows(pages, column) {
-    const per = (pages || []).map(pg => pdfPageRows(pg.items, column));
-    const isStatement = r => r.rows.filter(row => row[1] !== '').length >= 4 && r.rows.some(row =>
-      /^قائمة (المركز المالي|الدخل|الربح أو الخسارة)|^الميزانية العمومية|statement of financial position|statement of profit or loss|income statement/i.test(row[0].trim()));
+  function pdfPagesToRows(pages, column, opts) {
+    const per = (pages || []).map(pg => pdfPageRows(pg.items, column, Object.assign({}, opts, { width: pg.width })));
+    const isStatement = r => {
+      const title = r.rows.some(row =>
+        /^قائمة (المركز المالي|الدخل|الربح أو الخسارة)|^الميزانية العمومية|statement of financial position|statement of profit or loss|income statement/i.test(row[0].trim()));
+      if (!title) return false;
+      // OCR pages may have almost no readable amounts; caption rows count instead
+      return r.rows.filter(row => row[1] !== '').length >= 4 || ((opts && opts.ocr) && r.rows.length >= 8);
+    };
     const stmtIdx = per.map((r, i) => isStatement(r) ? i : -1).filter(i => i >= 0);
     const use = stmtIdx.length ? stmtIdx : per.map((_, i) => i);
     const rows = [];
-    use.forEach(i => per[i].rows.forEach(r => rows.push(r)));
+    use.forEach(i => {
+      let pageRows = per[i].rows;
+      if (stmtIdx.length) {
+        const titleAt = pageRows.findIndex(row =>
+          /^قائمة (المركز المالي|الدخل|الربح أو الخسارة)|^الميزانية العمومية|statement of financial position|statement of profit or loss|income statement/i.test(row[0].trim()));
+        if (titleAt > 0) pageRows = pageRows.slice(titleAt); // drop company header lines
+      }
+      pageRows.forEach(r => rows.push(r));
+    });
     return { rows, statementPages: stmtIdx, columns: Math.max(0, ...use.map(i => per[i].columns)) };
   }
 
@@ -1811,11 +1846,12 @@ if (typeof document !== 'undefined') (function () {
     fsLines.forEach((ln, i) => {
       const unmapped = !ln.suggested;
       const isTotal = ln.suggested && (ln.suggested.indexOf('fsTotal') === 0 || ln.suggested === 'nclTotal');
-      h += '<tr' + (unmapped ? ' style="background:#fdf6ec"' : '') + '><td>' + esc(ln.caption)
+      h += '<tr' + ((unmapped || ln.uncertain) ? ' style="background:#fdf6ec"' : '') + '><td>' + esc(ln.caption)
         + (ln.section === 'is' ? ' <span class="badge">قائمة الدخل</span>' : ln.section === 'bs' ? ' <span class="badge">مركز مالي</span>' : '')
         + (unmapped ? ' <span class="badge">غير مطابقة</span>' : '')
-        + (isTotal ? ' <span class="badge">إجمالي</span>' : '') + '</td>'
-        + '<td class="num" style="direction:ltr">' + SZ.fmtExact(ln.amount) + '</td>'
+        + (isTotal ? ' <span class="badge">إجمالي</span>' : '')
+        + (ln.uncertain ? ' <span class="badge">راجع المبلغ</span>' : '') + '</td>'
+        + '<td class="num"><input type="text" inputmode="decimal" data-fs-amt="' + i + '" value="' + (ln.amount == null ? '' : SZ.fmtExact(ln.amount)) + '" placeholder="اكتب المبلغ" style="direction:ltr;text-align:right;width:9em"></td>'
         + '<td><select data-fs-idx="' + i + '">' + fsBucketOptions(ln.suggested) + '</select></td></tr>';
     });
     h += '</tbody></table>' + panelClose() + '<div class="btnrow"><button class="btn" id="btn_fs_confirmMap" type="button">تأكيد المطابقة ومراجعة النواقص</button></div><div id="fsMapMsg"></div>';
@@ -1824,16 +1860,31 @@ if (typeof document !== 'undefined') (function () {
   }
   function confirmFSMapping() {
     const mapping = {};
-    let pending = [];
+    let pending = [], noAmount = [];
     fsLines.forEach((ln, i) => {
       const sel = document.querySelector('select[data-fs-idx="' + i + '"]');
       const v = sel ? sel.value : '';
+      const amtEl = document.querySelector('input[data-fs-amt="' + i + '"]');
+      if (amtEl) ln.amount = SZ.parseFSAmount(amtEl.value);
       if (!v) pending.push(ln);
-      else mapping[i] = v;
+      else {
+        mapping[i] = v;
+        if (v !== 'ignore' && ln.amount == null) noAmount.push(ln);
+      }
     });
     const msg = $('fsMapMsg');
     if (pending.length) {
       msg.innerHTML = '<div class="callout danger">لا يمكن التأكيد — البنود التالية بلا مطابقة ولا تجاهل صريح: ' + pending.map(a => esc(a.caption)).join('، ') + '. اختر فئة لكل منها أو «تجاهل صراحةً».</div>';
+      return;
+    }
+    if (noAmount.length) {
+      msg.innerHTML = '<div class="callout danger">لا يمكن التأكيد — البنود التالية بلا مبلغ: ' + noAmount.map(a => esc(a.caption)).join('، ') + '. اكتب مبلغ كل منها من القوائم أو تجاهلها صراحةً.</div>';
+      return;
+    }
+    const totA = fsLines.find(l => l.suggested === 'fsTotalAssets');
+    const totLE = fsLines.find(l => l.suggested === 'fsTotalLE');
+    if (totA && totLE && totA.amount != null && totLE.amount != null && Math.abs(totA.amount - totLE.amount) > 0.01) {
+      msg.innerHTML = '<div class="callout danger">القوائم غير متوازنة بعد التعديل: إجمالي الأصول ' + SZ.fmtExact(totA.amount) + ' ≠ إجمالي الالتزامات وحقوق الملكية ' + SZ.fmtExact(totLE.amount) + ' — راجع المبالغ قبل الحساب.</div>';
       return;
     }
     fsApplied = SZ.applyFSMapping(fsLines, mapping);
@@ -1938,8 +1989,8 @@ if (typeof document !== 'undefined') (function () {
     if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">لم تُقرأ أي بنود من النص. تأكد من صيغة القوائم (عمود البند وعمود المبلغ، أو سطور «البند المبلغ»).</div>'; return; }
     renderFSMapping();
   }
-  function parseFSFromRows(rows) {
-    const res = SZ.parseFSRows(rows);
+  function parseFSFromRows(rows, opts) {
+    const res = SZ.parseFSRows(rows, opts);
     fsLines = res.lines; fsErrors = res.errors;
     if (!fsLines.length) { $('fsMapArea').innerHTML = '<div class="callout danger">لم تُقرأ أي بنود من الملف.</div>'; return; }
     renderFSMapping();
@@ -1979,6 +2030,59 @@ if (typeof document !== 'undefined') (function () {
     if (b1) b1.addEventListener('click', () => { lastPdf.column = 1; renderPdfRows(); });
     parseFSFromRows(res.rows);
   }
+
+  let lastScannedDoc = null;
+  function loadTesseract() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    return new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      sc.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('tesseract'));
+      sc.onerror = () => reject(new Error('cdn'));
+      document.head.appendChild(sc);
+    });
+  }
+  async function runPdfOcr(doc) {
+    if (!doc) return;
+    const bar = $('fsPdfBar');
+    try {
+      bar.innerHTML = '<div class="callout">جارٍ تحميل محرك القراءة الضوئية…</div>';
+      const Tesseract = await loadTesseract();
+      const worker = await Tesseract.createWorker(['ara', 'eng']);
+      const scale = 3;
+      const maxPages = Math.min(doc.numPages, 20);
+      const pages = [];
+      for (let i = 1; i <= maxPages; i++) {
+        bar.innerHTML = '<div class="callout">جارٍ قراءة الصفحة ' + i + ' من ' + maxPages + ' ضوئيًا على جهازك…</div>';
+        const page = await doc.getPage(i);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width; canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        const { data } = await worker.recognize(canvas);
+        const heightPt = viewport.height / scale;
+        const items = (data.words || []).filter(w => w.text && w.text.trim() !== '').map(w => ({
+          str: w.text,
+          x: w.bbox.x0 / scale,
+          y: heightPt - w.bbox.y1 / scale,
+          w: (w.bbox.x1 - w.bbox.x0) / scale,
+          conf: w.confidence
+        }));
+        pages.push({ items, width: viewport.width / scale });
+      }
+      await worker.terminate();
+      const res = SZ.pdfPagesToRows(pages, 0, { ocr: true });
+      bar.innerHTML = '<div class="callout warn">قُرئت الصورة ضوئيًا على جهازك' +
+        (res.statementPages.length ? ' — صفحات القوائم: ' + res.statementPages.map(i => i + 1).join('، ') : ' — لم تُميَّز صفحات القوائم تلقائيًا، فراجع البنود كلها') +
+        '. راجع كل مبلغ في خانته مقابل الورقة وصححه قبل التأكيد — المبالغ الملونة لم تُقرأ بثقة.</div>';
+      parseFSFromRows(res.rows, { keepAmountless: true });
+    } catch (err) {
+      bar.innerHTML = '<div class="callout danger">' +
+        (err && err.message === 'cdn'
+          ? 'تعذر تحميل محرك القراءة الضوئية من الإنترنت. تحقق من الاتصال وأعد المحاولة، أو ارفع نسخة Excel أو CSV.'
+          : 'خطأ في القراءة الضوئية: ' + esc(err && err.message ? err.message : err)) + '</div>';
+    }
+  }
   async function parseFSFromPdf(file) {
     $('fsPdfBar').innerHTML = '<div class="callout">جارٍ تحميل مكتبة قراءة PDF وقراءة الملف على جهازك…</div>';
     $('fsMapArea').innerHTML = '';
@@ -2000,7 +2104,10 @@ if (typeof document !== 'undefined') (function () {
       }
       if (totalItems < 20) {
         lastPdf = null;
-        $('fsPdfBar').innerHTML = '<div class="callout danger">هذا الـ PDF بلا طبقة نص (صورة ممسوحة غالبًا) فلا يمكن قراءته آليًا. ارفع نسخة Excel أو CSV، أو الصق نص القوائم في المربع أدناه.</div>';
+        lastScannedDoc = doc;
+        $('fsPdfBar').innerHTML = '<div class="callout warn">هذا الـ PDF بلا طبقة نص (صورة ممسوحة غالبًا). يمكن تشغيل القراءة الضوئية OCR على جهازك: البنود تُقرأ غالبًا بدقة، أما المبالغ فقد تُقرأ خطأ خاصة بالأرقام العربية المشرقية، لذلك ستظهر في خانات قابلة للتعديل لمراجعتها من الورقة قبل أي حساب.</div>' +
+          '<div class="btnrow"><button class="btn" type="button" id="btnPdfOcr">تشغيل القراءة الضوئية OCR</button></div>';
+        $('btnPdfOcr').addEventListener('click', () => runPdfOcr(lastScannedDoc));
         return;
       }
       lastPdf = { pages, column: 0 };
