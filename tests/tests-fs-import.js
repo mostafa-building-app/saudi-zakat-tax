@@ -271,6 +271,26 @@ check('suggestFS zakat provision is current liability', SZ.suggestFS('مخصص �
 check('suggestFS due from related parties is current asset', SZ.suggestFS('مستحق من أطراف ذوي علاقة', 'assets') === 'currentAssetsOther');
 check('suggestFS due to related parties is current liability', SZ.suggestFS('مستحق إلى أطراف ذوي علاقة', 'liabilities') === 'currentLiabilities');
 
+
+// OCR mode: captions read, garbled amounts flagged for manual entry
+const ocrItems = [
+  it('قائمة المركز المالي', 450, 760, 90),
+  it('نقد لدى البنوك', 455, 700, 53), it('YA,0Y0', 162, 700, 28),
+  it('مخزون', 484, 680, 24), it('5,000', 162, 680, 28),
+  it('إجمالي الموجودات', 446, 640, 62), it('-', 184, 640, 3),
+  it('رأس المال', 477, 600, 31), it('20,000', 157, 600, 33),
+  it('مستحقات دائنة أخرى', 406, 580, 102), it('1,000', 162, 580, 28),
+  it('إجمالي المطلوبات المتداولة', 418, 570, 90), it('1,000', 162, 570, 28),
+  it('إجمالي المطلوبات وحقوق الملكية', 397, 560, 111), it('SO', 169, 560, 20),
+];
+const ocrRes = SZ.pdfPagesToRows([{ items: ocrItems, width: 595 }], 0, { ocr: true });
+check('OCR statement page detected without readable amounts', ocrRes.statementPages.join(',') === '0', ocrRes.statementPages.join(','));
+const ocrParsed = SZ.parseFSRows(ocrRes.rows, { keepAmountless: true });
+check('OCR garbled amount kept as amount-less uncertain line', ocrParsed.lines.some(l => l.caption === 'نقد لدى البنوك' && l.amount === null && l.uncertain), JSON.stringify(ocrParsed.lines));
+check('OCR clean amount read but still flagged for review', ocrParsed.lines.some(l => l.caption === 'مخزون' && l.amount === 5000 && l.uncertain), JSON.stringify(ocrParsed.lines));
+check('OCR garbled token never joins caption', !ocrParsed.lines.some(l => l.caption.includes('YA')), JSON.stringify(ocrParsed.lines));
+check('OCR lines all suggested', ocrParsed.lines.every(l => l.suggested), JSON.stringify(ocrParsed.lines.filter(l => !l.suggested)));
+
 console.log('DOM flow: FS sample -> mapping -> missing panel -> confirm -> T1');
 (async () => {
   const { window, document } = await bootApp();
