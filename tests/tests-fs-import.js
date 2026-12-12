@@ -187,6 +187,90 @@ check('XLSX capital = 800,000', xres.totals.equity.capital === 800000, xres.tota
 check('XLSX book profit = 400,000', xres.totals.bookProfit === 400000, xres.totals.bookProfit);
 check('XLSX cost of sales is negative (parens cell)', xparsed.lines.find(l => l.caption === 'تكلفة المبيعات').amount === -4500000, xparsed.lines.find(l => l.caption === 'تكلفة المبيعات').amount);
 
+
+console.log('PDF position-aware extraction (synthetic layout, fictional amounts)');
+// Arabic words are stored letter-reversed in visual-order PDFs; captions sit
+// right, note refs in a middle column, amounts in a left column.
+const rev = w => w.split('').reverse().join('');
+const it = (str, x, y, w) => ({ str, x, y, w: w || Math.max(8, str.length * 6) });
+check('fixPdfWord un-reverses Arabic', SZ.fixPdfWord(rev('شركة')) === 'شركة', SZ.fixPdfWord(rev('شركة')));
+check('normalizePdfAmount fixes reversed parens', SZ.normalizePdfAmount(')1,000(') === '(1,000)');
+check('Note ref is not an amount token', SZ.isPdfAmountToken('4') === false && SZ.isPdfAmountToken('1-5') === false);
+check('Comma amount is an amount token', SZ.isPdfAmountToken('18,525') === true);
+const bsItems = [
+  it(rev('قائمة'), 478, 760), it(rev('المركز'), 440, 760), it(rev('المالي'), 400, 760),
+  it(rev('نقد'), 495, 700), it(rev('لدى'), 470, 700), it(rev('البنوك'), 430, 700), it('10,000', 162, 700),
+  it(rev('مدفوعات'), 475, 680), it(rev('مقدمة'), 430, 680), it('4', 243, 680),
+  it('2,500', 162, 665), // amount printed below its caption
+  it(rev('إجمالي'), 484, 640), it(rev('الموجودات'), 430, 640), it('12,500', 155, 640),
+  it(rev('رأس'), 493, 600), it(rev('المال'), 460, 600), it('20,000', 157, 600),
+  it(rev('خسائر'), 476, 580), it(rev('الفترة'), 440, 580), it(')7,500(', 156, 580),
+  it(rev('إجمالي'), 484, 540), it(rev('المطلوبات'), 430, 540), it(rev('وحقوق'), 390, 540), it(rev('الملكية'), 340, 540), it('12,500', 155, 540),
+];
+const bs = SZ.pdfPageRows(bsItems, 0);
+const bsMap = Object.fromEntries(bs.rows.filter(r => r[1] !== ''));
+check('PDF heading rebuilt', bs.rows[0][0] === 'قائمة المركز المالي', bs.rows[0][0]);
+check('PDF cash amount read', bsMap['نقد لدى البنوك'] === '10,000', JSON.stringify(bs.rows));
+check('PDF note ref separated, amount below caption attached', bsMap['مدفوعات مقدمة'] === '2,500', JSON.stringify(bs.rows));
+check('PDF reversed-paren loss normalised', bsMap['خسائر الفترة'] === '(7,500)', JSON.stringify(bs.rows));
+const bsParsed = SZ.parseFSRows(bs.rows);
+check('PDF rows parse balanced with no errors', bsParsed.errors.length === 0, JSON.stringify(bsParsed.errors));
+check('PDF total assets = 12,500', bsParsed.fsTotals.totalAssets === 12500, bsParsed.fsTotals.totalAssets);
+// Two amount columns: current year nearer the caption (RTL), prior further left
+const twoCol = [
+  it(rev('قائمة'), 478, 760), it(rev('المركز'), 440, 760), it(rev('المالي'), 400, 760),
+  it(rev('نقد'), 495, 700), it(rev('لدى'), 470, 700), it(rev('البنوك'), 430, 700), it('10,000', 185, 700), it('8,000', 95, 700),
+  it(rev('مخزون'), 483, 680), it('5,000', 188, 680), it('4,000', 98, 680),
+  it(rev('إجمالي'), 484, 640), it(rev('الموجودات'), 430, 640), it('15,000', 180, 640), it('12,000', 90, 640),
+];
+const cur = SZ.pdfPageRows(twoCol, 0), prior = SZ.pdfPageRows(twoCol, 1);
+check('Two columns detected', cur.columns === 2, cur.columns);
+check('Current-year column picked by default', cur.rows.some(r => r[0] === 'نقد لدى البنوك' && r[1] === '10,000'), JSON.stringify(cur.rows));
+check('Prior-year column selectable', prior.rows.some(r => r[0] === 'نقد لدى البنوك' && r[1] === '8,000'), JSON.stringify(prior.rows));
+// Statement pages preferred over notes pages; dash means nil
+const isItems = [
+  it(rev('قائمة'), 478, 760), it(rev('الدخل'), 440, 760),
+  it(rev('الإيرادات'), 467, 700), it('-', 192, 700),
+  it(rev('مجمل'), 475, 690), it(rev('الربح'), 445, 690), it('-', 192, 690),
+  it(rev('مصروفات'), 470, 680), it(rev('إدارية'), 430, 680), it(')7,500(', 164, 680),
+  it(rev('صافي'), 479, 660), it(rev('خسارة'), 445, 660), it(rev('الفترة'), 410, 660), it(')7,500(', 164, 660),
+];
+const notesItems = [it(rev('إيضاحات'), 470, 700), it('99,999', 160, 700)];
+const doc = SZ.pdfPagesToRows([{ items: notesItems }, { items: bsItems }, { items: isItems }], 0);
+check('Statement pages selected, notes page excluded', doc.statementPages.join(',') === '1,2', doc.statementPages.join(','));
+check('Notes amount not in rows', !doc.rows.some(r => r[1] === '99,999'));
+check('Dash amount reads as zero', doc.rows.some(r => r[0] === 'الإيرادات' && r[1] === '0'), JSON.stringify(doc.rows));
+
+
+
+// Logical-order Arabic (what pdf.js returns): phrases intact, detached article,
+// parentheses as separate items around the amount, header year forms no column
+const logicalItems = [
+  it('قائمة املركزاملالي كما في', 428, 759, 80), it('2024', 368, 759, 20),
+  it('إيضاح', 235, 694, 23), it('2024', 112, 696, 20),
+  it('نقد لدى البنوك', 455, 648, 53), it('10,000', 162, 648, 28),
+  it('مدفوعات مقدمة وأرصدة مدينة أخرى', 381, 635, 127), it('4', 244, 634, 5), it('2,500', 162, 633, 28),
+  it('إجمالي املوجودات', 446, 585, 62), it('12,500', 150, 585, 40),
+  it('حقوق امللكية', 461, 490, 47),
+  it('رأس املال', 477, 475, 31), it('20,000', 157, 475, 33),
+  it('(', 503, 459, 3), it('خسائر', 480, 459, 24), it(')', 477, 459, 3), it('الفترة', 456, 459, 19),
+  it('(', 187, 459, 3), it('7,500', 160, 459, 28), it(')', 157, 459, 3),
+  it('إجمالي املطلوبات وحقوق امللكية', 397, 317, 111), it('12,500', 150, 318, 40),
+];
+const logical = SZ.pdfPagesToRows([{ items: logicalItems }], 0);
+check('Logical-order statement page detected', logical.statementPages.join(',') === '0', logical.statementPages.join(','));
+check('Header years form no second column', logical.columns === 1, logical.columns);
+const logicalParsed = SZ.parseFSRows(logical.rows);
+check('Logical-order rows balanced, no errors', logicalParsed.errors.length === 0, JSON.stringify(logicalParsed.errors));
+check('Detached-article captions cleaned', logicalParsed.lines.some(l => l.caption === 'إجمالي الموجودات' && l.amount === 12500), JSON.stringify(logicalParsed.lines));
+check('Separate paren items make the amount negative', logicalParsed.lines.some(l => l.amount === -7500 && l.suggested === 'lossesCf'), JSON.stringify(logicalParsed.lines));
+check('No unmapped logical-order lines', logicalParsed.lines.every(l => l.suggested), JSON.stringify(logicalParsed.lines.filter(l => !l.suggested)));
+check('suggestFS net loss is bookProfit', SZ.suggestFS('صافي (خسارة) الفترة', null) === 'bookProfit');
+check('suggestFS pre-zakat loss is info', SZ.suggestFS('صافي (الخسارة) قبل الزكاة', null) === 'info');
+check('suggestFS zakat provision is current liability', SZ.suggestFS('مخصص زكاة مستحقة الدفع', 'liabilities') === 'currentLiabilities');
+check('suggestFS due from related parties is current asset', SZ.suggestFS('مستحق من أطراف ذوي علاقة', 'assets') === 'currentAssetsOther');
+check('suggestFS due to related parties is current liability', SZ.suggestFS('مستحق إلى أطراف ذوي علاقة', 'liabilities') === 'currentLiabilities');
+
 console.log('DOM flow: FS sample -> mapping -> missing panel -> confirm -> T1');
 (async () => {
   const { window, document } = await bootApp();
