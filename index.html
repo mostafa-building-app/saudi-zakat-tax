@@ -232,6 +232,7 @@ footer a{color:var(--accent-deep)}
 <section class="card" id="sec-zakat">
   <h2><button type="button" class="sec-toggle" data-collapse="sec-zakat" aria-expanded="true" aria-controls="sec-zakat" title="طي/فتح القسم"><span class="chev">▾</span></button>3 — محرك الزكاة <span class="en">Zakat engine — Articles 21–28</span> <span class="sec-sum" id="sum-zakat"></span></h2>
   <p class="hint">جميع البنود بقيم نهاية السنة المالية (مادة رقم (17)). المبالغ بالريال السعودي.</p>
+  <div id="dupWarnings"></div>
 
   <div class="sub-group" id="sub-z-eq">
   <h3><button type="button" class="sec-toggle" data-collapse="sub-z-eq" aria-expanded="true" aria-controls="sub-z-eq" title="طي/فتح المجموعة"><span class="chev">▾</span></button>حقوق الملكية وما في حكمها <span class="en">Equity &amp; equivalents — Article 23(1)</span> <span class="sub-sum" id="sum-sub-z-eq"></span></h3>
@@ -274,6 +275,16 @@ footer a{color:var(--accent-deep)}
   <div class="sub-group" id="sub-z-ded">
   <h3><button type="button" class="sec-toggle" data-collapse="sub-z-ded" aria-expanded="true" aria-controls="sub-z-ded" title="طي/فتح المجموعة"><span class="chev">▾</span></button>الأصول المخصومة — مادة رقم (26) <span class="en">Deducted assets (10 items)</span> <span class="sub-sum" id="sum-sub-z-ded"></span></h3>
   <p class="hint">يُخصم الاستثمار فقط إذا كان غير تجاري (مادة رقم (42)). مخزون البيع والنقدية والذمم والقروض المدينة لا تُخصم (عدا قروض الشركاء بشروط مواد رقم (31، 33)).</p>
+  <details class="guide">
+    <summary>الاستثمار في الشركات الزميلة وطريقة حقوق الملكية — أين يُدخل؟</summary>
+    <p>الشركة الزميلة (نفوذ مؤثر، وتُقاس محاسبيًا بطريقة حقوق الملكية) لا خانة مستقلة لها هنا: المعالجة الزكوية تتبع <b>موقع الكيان المستثمَر فيه وطبيعة الاستثمار</b> لا اسمه المحاسبي. فإذا كان غير تجاري (لا يُقتنى بغرض البيع — مادة رقم (42)): الزميلة <b>داخل المملكة</b> تُدخل في «استثمار في كيان داخل المملكة» (مادة رقم (43)، والخصم مادة رقم (26) فقرة (1))، والزميلة <b>خارج المملكة</b> في «استثمار في كيان خارج المملكة» بشروط مادة رقم (44) الأربعة (الخصم مادة رقم (26) فقرة (2)).</p>
+    <ul>
+      <li>المبلغ المخصوم هو <b>القيمة الدفترية للاستثمار في نهاية السنة</b> كما تظهر في قائمة المركز المالي (بعد نصيبك من أرباح/خسائر الزميلة بطريقة حقوق الملكية)، لا التكلفة الأصلية وحدها.</li>
+      <li>لا تُدخل المبلغ نفسه في خانتين (مثلًا في الاستثمار وفي الأصول غير الملموسة أو الشهرة) — الخصم مرة واحدة.</li>
+      <li>التوزيعات المستلمة نقدًا من الزميلة أصل متداول (نقدية) لا تُخصم؛ وحصة الأرباح المثبتة في قائمة الدخل جزء من الربح الدفتري المدخل أدناه.</li>
+      <li>عند استيراد القوائم المالية يظهر «استثمارات (إجمالي)» ويُطلب تقسيمه: ضع الزميلة في خانة داخل/خارج المملكة حسب موقعها عند التقسيم.</li>
+    </ul>
+  </details>
   <div class="grid">
     <div><label for="d_fixed">صافي الأصول الثابتة للاستخدام لا للبيع (مواد رقم (48، 49، 51)) <span class="en">Net fixed assets for use</span></label><input type="number" id="d_fixed" value="0" min="0"></div>
     <div><label for="d_invSa">استثمار في كيان داخل المملكة (مادة رقم (43)) <span class="en">Investment in Saudi entity</span></label><input type="number" id="d_invSa" value="0" min="0"></div>
@@ -1372,7 +1383,112 @@ const SZ = (function () {
     return { ready: remaining.length === 0, remaining };
   }
 
+  // Double-counting warnings for manual entry (Ali Bohassan feedback, 18 Dec 2026):
+  // warning only, never a block — the same balance can legitimately sit in one
+  // place only, and the user confirms which. Pure function for tests.
+  function doubleCountWarnings(inp) {
+    const w = [];
+    const eq = (inp && inp.equity) || {}, ncl = (inp && inp.ncl) || {};
+    if (num(eq.generalProvisions) > 0 && num(ncl.eosbLeave) > 0) {
+      w.push('تحذير ازدواج محتمل: أدخلت مخصصات عامة (' + fmtExact(num(eq.generalProvisions)) + ' ريال — مادة رقم (24)) ومخصص نهاية خدمة وإجازات ضمن الالتزامات غير المتداولة (' + fmtExact(num(ncl.eosbLeave)) + ' ريال — مادة رقم (29) فقرة (1)) معًا. تأكد أن مخصص نهاية الخدمة ليس داخلًا أصلًا في المخصصات العامة، وإلا حُسب مرتين في الإضافات.');
+    }
+    if (num(eq.profitsToDistribute) > 0 && num(eq.retainedEarnings) > 0) {
+      w.push('تحذير ازدواج محتمل: أدخلت أرباحًا مقرر توزيعها ولم تُودع (' + fmtExact(num(eq.profitsToDistribute)) + ' ريال — مادة رقم (36)) وأرباحًا مبقاة (' + fmtExact(num(eq.retainedEarnings)) + ' ريال) معًا. تأكد أن الأرباح المقرر توزيعها خُصمت من الأرباح المبقاة في القوائم، وإلا أُضيفت مرتين في حقوق الملكية.');
+    }
+    return w;
+  }
+
+  // CSV export rows: inputs + calculation steps with article references +
+  // summary (the button always promised inputs and results; before 19 Dec 2026
+  // it exported a 12-line summary only). Pure function of the calc result
+  // object {inp, z, c, adv, mix} so tests can verify content without a DOM.
+  // Sections follow applicability, like the on-screen summary: no CIT rows
+  // for a Saudi-only company, no zakat rows for a fully foreign one.
+  function buildExportRows(r) {
+    const rows = [['القسم', 'البند', 'القيمة (ريال)']];
+    const push = (sec, label, v) => rows.push([sec, label, v]);
+    const inp = r.inp, zakatApplies = inp.saudiPct > 0, citApplies = inp.saudiPct < 100;
+    push('بيانات أساسية', 'بداية الفترة', inp.yearStart);
+    push('بيانات أساسية', 'نهاية الفترة', inp.yearEnd);
+    push('بيانات أساسية', 'نوع السنة', inp.yearType === 'hijri' ? 'هجرية' : 'ميلادية');
+    push('بيانات أساسية', 'أيام السنة', inp.days);
+    if (zakatApplies) push('بيانات أساسية', 'معدل الزكاة', (r.z.rate * 100).toFixed(4) + '%');
+    push('بيانات أساسية', 'نسبة الملكية السعودية/الخليجية %', inp.saudiPct);
+    if (zakatApplies) {
+      const eq = inp.zakat.equity, ncl = inp.zakat.ncl;
+      const zi = 'مدخلات الزكاة';
+      push(zi, 'رأس المال', eq.capital);
+      push(zi, 'الاحتياطيات', eq.reserves);
+      push(zi, 'الأرباح المبقاة', eq.retainedEarnings);
+      push(zi, 'الخسائر المرحلة (مادة رقم (39))', eq.lossesCf);
+      push(zi, 'أسهم الخزينة (مادة رقم (40))', eq.treasuryShares);
+      push(zi, 'أرباح مقرر توزيعها ولم تُودع (مادة رقم (36))', eq.profitsToDistribute);
+      push(zi, 'المخصصات العامة (مادة رقم (24))', eq.generalProvisions);
+      push(zi, 'قروض الشركاء الدائنة (مادة رقم (30))', eq.partnerLoans);
+      push(zi, 'ديون غير متداولة (مادة رقم (29) فقرة (1))', ncl.debts);
+      push(zi, 'مخصص نهاية الخدمة والإجازات (مادة رقم (29) فقرة (1))', ncl.eosbLeave);
+      push(zi, 'التزام ضريبي مؤجل (مادة رقم (29) فقرة (1))', ncl.deferredTax);
+      push(zi, 'التزامات عقود (مادة رقم (29) فقرة (1))', ncl.contract);
+      push(zi, 'التزامات عقود إيجار (مادة رقم (29) فقرة (1))', ncl.lease);
+      push(zi, 'مشتقات سالبة (مادة رقم (29) فقرة (1))', ncl.derivatives);
+      push(zi, 'إجمالي الالتزامات المتداولة', inp.zakat.currentLiabilities);
+      push(zi, 'إجمالي الأصول المتداولة', inp.zakat.currentAssets);
+      push(zi, 'إجمالي الأصول غير المتداولة', inp.zakat.nonCurrentAssets);
+      push(zi, 'إجمالي الأصول (0 = يُحسب تلقائيًا)', inp.zakat.totalAssets);
+      (inp.zakat.deducted || []).forEach(d => push(zi, 'أصل مخصوم: ' + d.label, d.amount));
+      push(zi, 'صافي الربح الدفتري', inp.zakat.bookProfit);
+      push(zi, 'مصروفات غير مقبولة (مواد رقم (62، 63))', inp.zakat.nonAcceptedExpenses);
+      r.z.steps.forEach(s => push('خطوات حساب الزكاة', s.label, s.value));
+      doubleCountWarnings(inp.zakat).forEach(w => push('تحذيرات ازدواج', w, ''));
+    }
+    if (citApplies) {
+      const ab = inp.cit.addbacks, ci = 'مدخلات ضريبة الدخل';
+      push(ci, 'صافي الربح الدفتري', inp.cit.bookProfit);
+      push(ci, 'مصروفات الترفيه (غير قابلة للخصم)', ab.entertainment);
+      push(ci, 'رواتب/مكافآت الشريك أو أقاربه (غير قابلة للخصم)', ab.partnerSalary);
+      push(ci, 'غرامات (غير قابلة للخصم)', ab.fines);
+      push(ci, 'مخصصات مكوَّنة خلال السنة (غير قابلة للخصم)', ab.provisions);
+      push(ci, 'ضريبة دخل / زكاة مدفوعة — تُضاف (غير قابلة للخصم)', ab.taxZakatPaid);
+      push(ci, 'أخرى غير قابلة للخصم', ab.other);
+      push(ci, 'الإهلاك الدفتري', inp.cit.bookDepreciation);
+      (inp.cit.pools || []).forEach(p => {
+        push(ci, 'مجموعة إهلاك ' + p.label + ' (' + (p.rate * 100) + '% — مادة رقم (17)): رصيد افتتاحي', p.opening);
+        push(ci, 'مجموعة إهلاك ' + p.label + ': إضافات السنة', p.additions);
+        push(ci, 'مجموعة إهلاك ' + p.label + ': استبعادات', p.disposals);
+        push(ci, 'مجموعة إهلاك ' + p.label + ': إصلاحات', p.repairs);
+      });
+      push(ci, 'فوائد القروض الفعلية المؤهلة (سقف مادة رقم (9) فقرة (2))', inp.cit.loanCap.actual);
+      push(ci, 'دخل الفوائد', inp.cit.loanCap.loanIncome);
+      push(ci, 'الدخل الخاضع عدا دخل الفوائد', inp.cit.loanCap.taxableExcl);
+      push(ci, 'المصروفات المسموحة عدا الفوائد', inp.cit.loanCap.expensesExcl);
+      push(ci, 'خسائر سنوات سابقة مرحلة (مادة رقم (21))', inp.cit.priorLoss);
+      push(ci, 'ضريبة السنة السابقة', inp.cit.priorYearTax);
+      push(ci, 'الاستقطاع في السنة السابقة', inp.cit.priorYearWHT);
+      r.c.steps.forEach(s => push('خطوات حساب ضريبة الدخل', s.label, s.value));
+      r.c.dep.rows.forEach(d => {
+        push('الإهلاك الضريبي (مادة رقم (17))', d.label + ' (' + (d.rate * 100) + '%): الرصيد الخاضع', d.poolBase);
+        push('الإهلاك الضريبي (مادة رقم (17))', d.label + ': الإهلاك', d.depreciation);
+        push('الإهلاك الضريبي (مادة رقم (17))', d.label + ': إصلاحات قابلة للخصم', d.deductibleRepairs);
+        push('الإهلاك الضريبي (مادة رقم (17))', d.label + ': رصيد الإقفال', d.closing);
+      });
+    }
+    if (zakatApplies) {
+      push('الملخص', 'وعاء الزكاة (شركة كاملة)', r.z.base);
+      push('الملخص', 'زكاة الشركة كاملة', r.z.zakatWhole);
+      push('الملخص', 'زكاة الحصة السعودية/الخليجية', r.mix.zakat);
+    }
+    if (citApplies) {
+      push('الملخص', 'الدخل الخاضع (شركة كاملة)', r.c.taxable);
+      push('الملخص', 'ضريبة الدخل الشركة كاملة', r.c.taxWhole);
+      push('الملخص', 'ضريبة الدخل الحصة الأجنبية', r.mix.cit);
+    }
+    push('الملخص', 'الإجمالي المستحق', r.mix.total);
+    push('الملخص', 'دفعات مقدمة (كل دفعة — مادة رقم (70))', r.adv.required ? r.adv.instalment : 0);
+    return rows;
+  }
+
   return { num, fmt, fmtExact, fmtPct, zakatRate, periodDays, calcZakat, DEP_POOLS, calcDepreciationPool,
+    doubleCountWarnings, buildExportRows,
     calcDepreciation, calcLoanCap, calcLossRelief, calcCIT, calcAdvances, calcMixed,
     filingDeadline, formatDateAr, BUCKETS, BUCKET_ORDER, suggestBucket, parseCSVLine,
     parseNumCell, parseTrialBalance, parseTrialBalanceCSV, applyMapping,
@@ -1644,7 +1760,7 @@ if (typeof document !== 'undefined') (function () {
       setText('sum-summary', 'الإجمالي: —');
       SUB_SUM_IDS.forEach(id => setText(id, '—'));
       $('summaryLines').innerHTML = '<div class="callout danger">لا يمكن الحساب — تاريخ نهاية الفترة قبل تاريخ البداية. صحّح التواريخ أعلاه.</div>';
-      $('zakatSteps').innerHTML = ''; $('citSteps').innerHTML = ''; $('deadlineBox').innerHTML = '';
+      $('zakatSteps').innerHTML = ''; $('citSteps').innerHTML = ''; $('deadlineBox').innerHTML = ''; $('dupWarnings').innerHTML = '';
       window.__lastCalc = null;
       applySectionVisibility(inp.saudiPct);
       return;
@@ -1661,6 +1777,9 @@ if (typeof document !== 'undefined') (function () {
     const c = SZ.calcCIT(inp.cit);
     const adv = SZ.calcAdvances(inp.cit.priorYearTax, inp.cit.priorYearWHT);
     const mix = SZ.calcMixed(z.zakatWhole, c.taxWhole, inp.saudiPct, { listed: inp.listed, foundersPct: inp.foundersPct });
+
+    const dupW = SZ.doubleCountWarnings(inp.zakat);
+    $('dupWarnings').innerHTML = dupW.map(w => '<div class="callout warn">' + esc(w) + '</div>').join('');
 
     let zh = stepsTable(z.steps);
     if (z.noBase) zh += '<div class="callout info">لا وعاء زكاة لهذه السنة (مادة رقم (27) فقرة (3)): الوعاء سالب ولا يوجد ربح معدل.</div>';
@@ -2124,20 +2243,7 @@ if (typeof document !== 'undefined') (function () {
   /* ---------- Export ---------- */
   function exportCSV() {
     const r = window.__lastCalc; if (!r) return;
-    const rows = [['البند', 'القيمة (ريال)']];
-    const push = (s, v) => rows.push([s, typeof v === 'number' ? v : v]);
-    push('نوع السنة', r.inp.yearType === 'hijri' ? 'هجرية' : 'ميلادية');
-    push('أيام السنة', r.inp.days);
-    push('معدل الزكاة', (r.z.rate * 100).toFixed(4) + '%');
-    push('نسبة الملكية السعودية/الخليجية %', r.inp.saudiPct);
-    push('وعاء الزكاة (شركة كاملة)', r.z.base);
-    push('زكاة الشركة كاملة', r.z.zakatWhole);
-    push('زكاة الحصة السعودية/الخليجية', r.mix.zakat);
-    push('الدخل الخاضع (شركة كاملة)', r.c.taxable);
-    push('ضريبة الدخل الشركة كاملة', r.c.taxWhole);
-    push('ضريبة الدخل الحصة الأجنبية', r.mix.cit);
-    push('الإجمالي المستحق', r.mix.total);
-    push('دفعات مقدمة (كل دفعة)', r.adv.required ? r.adv.instalment : 0);
+    const rows = SZ.buildExportRows(r);
     const csv = rows.map(row => row.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
@@ -2151,6 +2257,8 @@ if (typeof document !== 'undefined') (function () {
     'z_capital', 'z_reserves', 'z_retained', 'z_losses', 'z_treasury', 'z_distrib', 'z_genprov', 'z_partnerloans',
     'z_ncl_debts', 'z_ncl_eosb', 'z_ncl_dtl', 'z_ncl_contract', 'z_ncl_lease', 'z_ncl_deriv',
     'z_cl', 'z_ca', 'z_nca', 'z_ta', 'z_bookProfit', 'z_nonAccepted',
+    'd_fixed', 'd_invSa', 'd_invFo', 'd_invFunds', 'd_intang', 'd_materials',
+    'd_finfunds', 'd_sukuk', 'd_statdep', 'd_dta',
     'c_entertain', 'c_partner', 'c_fines', 'c_provisions', 'c_taxpaid', 'c_other', 'c_bookDep',
     'c_loanActual', 'c_loanIncome', 'c_loanTaxExcl', 'c_loanExpExcl', 'c_priorLoss', 'c_priorTax', 'c_priorWHT',
     'p0_open', 'p0_add', 'p0_disp', 'p0_rep', 'p1_open', 'p1_add', 'p1_disp', 'p1_rep',
