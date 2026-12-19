@@ -7,7 +7,7 @@
   "name": "saudi-zakat-tax-tests",
   "private": true,
   "scripts": {
-    "test": "for f in tests-engine.js tests-import.js tests-fs-import.js tests-ui.js tests-collapse.js tests-summary.js; do node \"$f\" || exit 1; done"
+    "test": "for f in tests-engine.js tests-import.js tests-fs-import.js tests-ui.js tests-collapse.js tests-summary.js tests-ali-fixes.js; do node \"$f\" || exit 1; done"
   },
   "version": "1.0.0",
   "devDependencies": {
